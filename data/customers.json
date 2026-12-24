@@ -1,0 +1,22 @@
+[
+  {
+    "customer_id": "C-101",
+    "name": "Ayesha Khan",
+    "email": "ayesha@example.com"
+  },
+  {
+    "customer_id": "C-102",
+    "name": "Bilal Ahmed",
+    "email": "bilal@example.com"
+  },
+  {
+    "customer_id": "C-103",
+    "name": "Sana Malik",
+    "email": "sana@example.com"
+  },
+  {
+    "customer_id": "C-104",
+    "name": "Daniyal Raza",
+    "email": "daniyal@example.com"
+  }
+]

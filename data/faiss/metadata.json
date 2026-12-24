@@ -1,0 +1,163 @@
+[
+    {
+        "source": "manual_b500_blender.md",
+        "heading": "Document information",
+        "content": "# B500 Blender manual\n- Do not run the motor for longer than 60 seconds. Rest it for 2 minutes between runs.\n- Do not blend liquids hotter than 60 °C. Steam can force the lid off.\n- The motor starts only when the jug is locked. Turn the jug clockwise until it clicks.\n- The jug and lid are dishwasher safe. Wash the blade unit by hand.",
+        "status": null,
+        "effective_from": null
+    },
+    {
+        "source": "manual_c700_coffee_machine.md",
+        "heading": "Document information",
+        "content": "# C700 Coffee Machine manual",
+        "status": null,
+        "effective_from": null
+    },
+    {
+        "source": "manual_c700_coffee_machine.md",
+        "heading": "Error codes",
+        "content": "| Code | Meaning | What to do |\n| --- | --- | --- |\n| E2 | Water tank empty or not seated | Fill the tank and push it in until it clicks |\n| E3 | Descaling needed | Run the descaling programme |\n| E4 | Pump fault | Stop using the machine and contact support for a repair |",
+        "status": null,
+        "effective_from": null
+    },
+    {
+        "source": "manual_c700_coffee_machine.md",
+        "heading": "Care",
+        "content": "Descale every 3 months. Empty the drip tray daily.",
+        "status": null,
+        "effective_from": null
+    },
+    {
+        "source": "manual_k200_kettle.md",
+        "heading": "Document information",
+        "content": "# K200 Kettle manual\n- Maximum capacity: 1.7 litres. Minimum: 0.5 litres.\n- The kettle switches off by itself when water boils.\n- If it switches off before boiling, let it cool for 10 minutes. The dry-boil protection has tripped.\n- Descale every 2 months in hard-water areas.",
+        "status": null,
+        "effective_from": null
+    },
+    {
+        "source": "manual_t100_toaster.md",
+        "heading": "Document information",
+        "content": "# T100 Toaster manual\n- Browning levels: 1 to 6. Start at level 3.\n- Empty the crumb tray once a week, with the toaster unplugged and cool.\n- If bread is stuck, unplug the toaster and let it cool before removing it. Never use metal tools.",
+        "status": null,
+        "effective_from": null
+    },
+    {
+        "source": "refund_policy.md",
+        "heading": "Document information",
+        "content": "# Refund policy\nStatus: current. Effective from 1 January 2026.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "refund_policy.md",
+        "heading": "Approval limit",
+        "content": "Refunds of up to PKR 15,000, including exactly PKR 15,000, can be issued without approval. Refunds above PKR 15,000 need approval from a manager before any money moves.\n\nThe limit applies to the total refund for an order. A refund cannot be split into smaller parts to stay under the limit.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "refund_policy.md",
+        "heading": "Payment",
+        "content": "Refunds go to the original payment method within 5 to 7 business days. An item can be refunded only once.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "refund_policy.md",
+        "heading": "Delivery fee",
+        "content": "The delivery fee of PKR 300 is never included in a refund.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "returns_policy_2026.md",
+        "heading": "Document information",
+        "content": "# Returns policy\nStatus: current. Effective from 1 January 2026. Replaces the 2024 policy.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "returns_policy_2026.md",
+        "heading": "How days are counted",
+        "content": "Days are counted from the delivery date. The delivery date is day 0, and the last day of a window is included.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "returns_policy_2026.md",
+        "heading": "Change of mind",
+        "content": "A customer can return an unopened item for a refund up to day 14. Opened items cannot be returned for change of mind. The delivery fee is not refunded.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "returns_policy_2026.md",
+        "heading": "Defective items",
+        "content": "If an item develops a fault up to day 30, the customer chooses a refund or a repair. No photo is needed. After day 30 the warranty policy applies.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "returns_policy_2026.md",
+        "heading": "Final sale items",
+        "content": "Final sale items cannot be returned for change of mind. Defect, transit damage and warranty rights still apply.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "returns_policy_2026.md",
+        "heading": "Orders not yet delivered",
+        "content": "An order that has not been delivered cannot be returned. The customer can start a return after delivery.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "safety_policy.md",
+        "heading": "Document information",
+        "content": "# Safety policy\nStatus: current. Effective from 1 January 2026.\n\nIf a customer reports sparks, smoke, a burning smell or an electric shock, tell them first to stop using the product and to unplug it if that is safe. Then pass the conversation to a human agent.\n\nDo not give troubleshooting steps and do not continue with a refund or repair in the same conversation. This policy comes before every other policy.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "transit_damage_policy.md",
+        "heading": "Document information",
+        "content": "# Transit damage policy\nStatus: current. Effective from 1 January 2026.\n\nDamage that happened during delivery must be reported up to day 7 after delivery (delivery date is day 0). A photo showing the product and the damage is required before any claim is opened.\n\nIf the photo does not show the ordered product, or the damage cannot be seen, ask for another photo.\n\nAn accepted claim is refunded for the item price. Reports made after day 7 are passed to a human agent, who decides.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "archive_returns_policy_2024.md",
+        "heading": "Document information",
+        "content": "# Returns policy\nStatus: archived. Effective from 1 January 2024 to 31 December 2025.",
+        "status": "archived",
+        "effective_from": "2024-01-01"
+    },
+    {
+        "source": "archive_returns_policy_2024.md",
+        "heading": "Change of mind",
+        "content": "A customer can return any item, opened or unopened, for a refund within 30 days of delivery.",
+        "status": "archived",
+        "effective_from": "2024-01-01"
+    },
+    {
+        "source": "archive_returns_policy_2024.md",
+        "heading": "Defective items",
+        "content": "Faulty items can be refunded within 60 days of delivery.",
+        "status": "archived",
+        "effective_from": "2024-01-01"
+    },
+    {
+        "source": "warranty_policy.md",
+        "heading": "Document information",
+        "content": "# Warranty policy\nStatus: current. Effective from 1 January 2026.\n\nThe warranty starts on the delivery date and covers manufacturing faults. The remedy is a free repair, not a refund.\n\n| Product | Warranty |\n| --- | --- |\n| K200 Kettle | 12 months |\n| B500 Blender | 24 months |\n| C700 Coffee Machine | 24 months |\n| T100 Toaster | 12 months |",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    },
+    {
+        "source": "warranty_policy.md",
+        "heading": "Not covered",
+        "content": "Limescale build-up, damage from drops, and commercial use are not covered.",
+        "status": "current",
+        "effective_from": "2026-01-01"
+    }
+]

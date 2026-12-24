@@ -1,0 +1,27 @@
+
+# Backend
+fastapi
+uvicorn[standard]
+pydantic
+
+# Authentication
+PyJWT
+pwdlib[argon2]
+python-multipart
+
+# Configuration and storage
+python-dotenv
+filelock
+httpx
+
+# RAG and embeddings
+openai
+faiss-cpu
+sentence-transformers
+rank-bm25
+numpy
+
+# Testing and code quality
+pytest
+ruff
+black

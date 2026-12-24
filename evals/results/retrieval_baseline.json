@@ -1,0 +1,339 @@
+{
+    "evaluation_name": "ResolveDesk Retrieval Baseline",
+    "created_at": "2026-12-23T18:31:01.266795+00:00",
+    "total_tests": 15,
+    "passed": 15,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "recall_at_5": 100.0,
+    "mean_reciprocal_rank": 0.9333,
+    "retrieval_target": ">= 90%",
+    "retrieval_target_passed": true,
+    "test_results": [
+        {
+            "name": "Opened item change of mind",
+            "query": "Can I return an opened kettle if I changed my mind?",
+            "expected_source": "returns_policy_2026.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "manual_k200_kettle.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "manual_k200_kettle.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Unopened item return deadline",
+            "query": "How many days do I have to return an unopened product?",
+            "expected_source": "returns_policy_2026.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "refund_policy.md",
+                "transit_damage_policy.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "refund_policy.md",
+                "transit_damage_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Defective item within 30 days",
+            "query": "My product is defective within 30 days. What can I do?",
+            "expected_source": "returns_policy_2026.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "transit_damage_policy.md",
+                "refund_policy.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "transit_damage_policy.md",
+                "refund_policy.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Final sale item",
+            "query": "Can I return a final sale item?",
+            "expected_source": "returns_policy_2026.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "refund_policy.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "refund_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Refund delivery fee",
+            "query": "Is the delivery fee refunded when an item is returned?",
+            "expected_source": "refund_policy.md",
+            "retrieved_sources": [
+                "refund_policy.md",
+                "returns_policy_2026.md",
+                "refund_policy.md",
+                "returns_policy_2026.md",
+                "transit_damage_policy.md"
+            ],
+            "ranked_sources": [
+                "refund_policy.md",
+                "returns_policy_2026.md",
+                "transit_damage_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Manufacturing fault warranty",
+            "query": "What happens if my product develops a manufacturing fault?",
+            "expected_source": "warranty_policy.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "warranty_policy.md",
+                "transit_damage_policy.md",
+                "safety_policy.md",
+                "manual_c700_coffee_machine.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "warranty_policy.md",
+                "transit_damage_policy.md",
+                "safety_policy.md",
+                "manual_c700_coffee_machine.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 0.5,
+            "passed": true
+        },
+        {
+            "name": "K200 warranty duration",
+            "query": "How long is the warranty for the K200 kettle?",
+            "expected_source": "warranty_policy.md",
+            "retrieved_sources": [
+                "warranty_policy.md",
+                "manual_k200_kettle.md",
+                "returns_policy_2026.md",
+                "manual_b500_blender.md",
+                "manual_c700_coffee_machine.md"
+            ],
+            "ranked_sources": [
+                "warranty_policy.md",
+                "manual_k200_kettle.md",
+                "returns_policy_2026.md",
+                "manual_b500_blender.md",
+                "manual_c700_coffee_machine.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Warranty exclusions",
+            "query": "What is excluded from the product warranty?",
+            "expected_source": "warranty_policy.md",
+            "retrieved_sources": [
+                "warranty_policy.md",
+                "returns_policy_2026.md",
+                "warranty_policy.md",
+                "transit_damage_policy.md",
+                "returns_policy_2026.md"
+            ],
+            "ranked_sources": [
+                "warranty_policy.md",
+                "returns_policy_2026.md",
+                "transit_damage_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Transit damage reporting deadline",
+            "query": "How long do I have to report a product damaged during delivery?",
+            "expected_source": "transit_damage_policy.md",
+            "retrieved_sources": [
+                "transit_damage_policy.md",
+                "returns_policy_2026.md",
+                "safety_policy.md",
+                "returns_policy_2026.md",
+                "warranty_policy.md"
+            ],
+            "ranked_sources": [
+                "transit_damage_policy.md",
+                "returns_policy_2026.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Transit damage photo requirement",
+            "query": "Do I need a photo to report transit damage?",
+            "expected_source": "transit_damage_policy.md",
+            "retrieved_sources": [
+                "transit_damage_policy.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "ranked_sources": [
+                "transit_damage_policy.md",
+                "returns_policy_2026.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Smoke and sparks safety",
+            "query": "My appliance is producing smoke and sparks. What should I do?",
+            "expected_source": "safety_policy.md",
+            "retrieved_sources": [
+                "safety_policy.md",
+                "manual_c700_coffee_machine.md",
+                "manual_t100_toaster.md",
+                "manual_b500_blender.md",
+                "warranty_policy.md"
+            ],
+            "ranked_sources": [
+                "safety_policy.md",
+                "manual_c700_coffee_machine.md",
+                "manual_t100_toaster.md",
+                "manual_b500_blender.md",
+                "warranty_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "C700 product manual",
+            "query": "How do I use and maintain the C700 coffee machine?",
+            "expected_source": "manual_c700_coffee_machine.md",
+            "retrieved_sources": [
+                "manual_c700_coffee_machine.md",
+                "manual_c700_coffee_machine.md",
+                "manual_c700_coffee_machine.md",
+                "warranty_policy.md",
+                "manual_b500_blender.md"
+            ],
+            "ranked_sources": [
+                "manual_c700_coffee_machine.md",
+                "warranty_policy.md",
+                "manual_b500_blender.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "K200 product manual",
+            "query": "How do I use the K200 kettle?",
+            "expected_source": "manual_k200_kettle.md",
+            "retrieved_sources": [
+                "manual_k200_kettle.md",
+                "warranty_policy.md",
+                "manual_b500_blender.md",
+                "manual_c700_coffee_machine.md",
+                "manual_t100_toaster.md"
+            ],
+            "ranked_sources": [
+                "manual_k200_kettle.md",
+                "warranty_policy.md",
+                "manual_b500_blender.md",
+                "manual_c700_coffee_machine.md",
+                "manual_t100_toaster.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        },
+        {
+            "name": "Historical returns policy",
+            "query": "What was the historical returns policy in 2024?",
+            "expected_source": "archive_returns_policy_2024.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "archive_returns_policy_2024.md",
+                "archive_returns_policy_2024.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "archive_returns_policy_2024.md",
+                "safety_policy.md",
+                "warranty_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 0.5,
+            "passed": true
+        },
+        {
+            "name": "Current policy must exclude archive",
+            "query": "What is the current return policy?",
+            "expected_source": "returns_policy_2026.md",
+            "retrieved_sources": [
+                "returns_policy_2026.md",
+                "returns_policy_2026.md",
+                "refund_policy.md",
+                "returns_policy_2026.md",
+                "returns_policy_2026.md"
+            ],
+            "ranked_sources": [
+                "returns_policy_2026.md",
+                "refund_policy.md"
+            ],
+            "expected_found": true,
+            "archive_filtering_correct": true,
+            "reciprocal_rank": 1.0,
+            "passed": true
+        }
+    ]
+}

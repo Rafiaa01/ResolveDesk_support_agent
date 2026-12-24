@@ -1,0 +1,14 @@
+{
+    "archive_returns_policy_2024.md": "298a7c44251ce39a24ac275877bfd14e8f98c51c15013e7b456a8b5e32df3905",
+    "manual_b500_blender.md": "2cd34123577ed850b7d37b6f51d0b7b4ccb07ffa50d562b2967e1e398298e295",
+    "manual_c700_coffee_machine.md": "f2931f702454fd8e4e7c76320d4d11ec7fca7f66b4879a93616084d7e3877eb2",
+    "manual_k200_kettle.md": "4b56ce29ed37ab46beb32376b361b10c8f92981b7661484c821f552e007ad71d",
+    "manual_t100_toaster.md": "160f05953a46db27c735b804977b19ba85ff0de7f56129dd01685ab5d8e950f1",
+    "refund_policy.md": "8ff48f3bd5abaf9ed0e527ec510105881349006547b0324aeb23f65f0d4b038b",
+    "returns_policy_2026.md": "6182b89c239392d16a7b0e38ad6f89e51efcc98b967e8e09e0772161fa2d2686",
+    "safety_policy.md": "70b029d8fd032a6d762f797cf21ed202efab676a620a5ebbcb43b2696bf13213",
+    "transit_damage_policy.md": "5bd615fcae0a6edc76ff40286d67c0ee22b3f79affce1c9b5e48a6825211c456",
+    "warranty_policy.md": "cdf37397b2c13dd3524261e74cc55255f1c50aa4801ac8c4aa9fa11e3c72b978",
+    "_embedding_model": "text-embedding-3-small",
+    "_chunking_version": "heading-split-v1"
+}

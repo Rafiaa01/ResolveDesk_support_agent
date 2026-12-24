@@ -1,0 +1,26 @@
+[
+  {
+    "sku": "KET-200",
+    "name": "K200 Kettle",
+    "price_pkr": 8500,
+    "warranty_months": 12
+  },
+  {
+    "sku": "BLD-500",
+    "name": "B500 Blender",
+    "price_pkr": 14900,
+    "warranty_months": 24
+  },
+  {
+    "sku": "COF-700",
+    "name": "C700 Coffee Machine",
+    "price_pkr": 48000,
+    "warranty_months": 24
+  },
+  {
+    "sku": "TST-100",
+    "name": "T100 Toaster",
+    "price_pkr": 6900,
+    "warranty_months": 12
+  }
+]
