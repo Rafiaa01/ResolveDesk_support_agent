@@ -15,7 +15,6 @@ EMBEDDING_MODEL = "text-embedding-3-small"
 EMBEDDING_DIMENSIONS = 1536
 BATCH_SIZE = 100
 
-client = get_openai_client()
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
     """Convert a list of texts into embedding vectors."""
@@ -24,6 +23,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         return []
 
     embeddings = []
+    client = get_openai_client()
 
     for start in range(0, len(texts), BATCH_SIZE):
         batch = texts[start:start + BATCH_SIZE]

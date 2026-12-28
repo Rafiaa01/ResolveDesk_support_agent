@@ -10,3 +10,4 @@ state/traces/
 state/*.tmp
 logs/
 state/
+tests/

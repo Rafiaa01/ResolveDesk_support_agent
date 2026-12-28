@@ -1,21 +1,20 @@
 import json
 import re
-from functools import lru_cache
 
-from src.auth.openai_client import get_openai_client
+from agents import Agent
+
 from src.core.log_config import get_logger
 from src.prompts.rag_sys_prompt import ANSWER_GENERATION_SYSTEM_PROMPT
+from src.rag.llm import run_agent
 
 logger = get_logger("rag.answer_generation")
 
 SAFETY_TERMS = re.compile(r"smok|spark|burn|shock", re.IGNORECASE)
 
 
-@lru_cache(maxsize=1)
-def get_client():
-    """Create the OpenAI client once and reuse its connection."""
-
-    return get_openai_client()
+compose_agent = Agent(
+    name="Compose", instructions=ANSWER_GENERATION_SYSTEM_PROMPT
+)
 
 
 def generate_answer(
@@ -51,34 +50,17 @@ def generate_answer(
 
     available_citations = [citation["citation"] for citation in citations]
 
-    response = get_client().chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[
+    answer = run_agent(
+        compose_agent,
+        json.dumps(
             {
-                "role": "system",
-                "content": ANSWER_GENERATION_SYSTEM_PROMPT,
+                "question": query,
+                "supporting_evidence": evidence,
+                "available_citations": available_citations,
             },
-            {
-                "role": "user",
-                "content": json.dumps(
-                    {
-                        "question": query,
-                        "supporting_evidence": evidence,
-                        "available_citations": available_citations,
-                    },
-                    ensure_ascii=False,
-                ),
-            },
-        ],
-        temperature=0,
+            ensure_ascii=False,
+        ),
     )
-
-    answer = response.choices[0].message.content
-
-    if not answer or not answer.strip():
-        raise ValueError("Answer generation returned an empty response.")
-
-    answer = answer.strip()
 
     # Safety replies must carry their citation, even if the model leaves it out.
     safety_citation = next(
@@ -90,8 +72,12 @@ def generate_answer(
         None,
     )
 
-    if safety_citation and "[" not in answer and SAFETY_TERMS.search(query):
-        answer = f"{answer} {safety_citation}"
+    if (
+    safety_citation
+    and safety_citation not in answer
+    and SAFETY_TERMS.search(query)
+):
+      answer = f"{answer} {safety_citation}"
 
     logger.info(
         "Answer generation completed | Evidence chunks: %s",

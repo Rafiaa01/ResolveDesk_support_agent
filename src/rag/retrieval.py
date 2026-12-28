@@ -6,6 +6,7 @@ from pathlib import Path
 
 import faiss
 import numpy as np
+from openai import OpenAIError
 from rank_bm25 import BM25Okapi  # type: ignore
 
 from src.auth.openai_client import get_openai_client
@@ -68,7 +69,8 @@ def load_vector_store():
 def embed_query(query: str) -> tuple[float, ...]:
     """Convert a customer question into an embedding."""
 
-    client = get_client()
+    # Short timeout so an OpenAI outage reaches the BM25 fallback quickly.
+    client = get_client().with_options(timeout=5.0, max_retries=1)
 
     response = client.embeddings.create(
         model=EMBEDDING_MODEL,
@@ -359,42 +361,62 @@ def search_chunks(
     # 2. Generate query embedding
     stage_start = time.perf_counter()
 
-    query_embedding = embed_query(query)
+    try:
+        query_embedding = embed_query(query)
+    except (OpenAIError, ValueError) as error:
+        logger.warning(
+            "Query embedding failed, using BM25 only | Error: %s",
+            type(error).__name__,
+        )
+        query_embedding = None
 
     query_embedding_time = time.perf_counter() - stage_start
 
     logger.info(
-        "Query embedding completed | Time: %.2f milliseconds",
+        "Query embedding stage finished | Time: %.2f milliseconds",
         query_embedding_time * 1000,
     )
 
-    query_vector = np.array(
-        [query_embedding],
-        dtype=np.float32,
-    )
+    # 3. FAISS semantic search (skipped when there is no embedding)
+    faiss_ranking = []
+    faiss_score_lookup = {}
 
-    faiss.normalize_L2(query_vector)
+    if query_embedding is not None:
+        stage_start = time.perf_counter()
 
-    # 3. FAISS semantic search
-    stage_start = time.perf_counter()
+        query_vector = np.array(
+            [query_embedding],
+            dtype=np.float32,
+        )
 
-    faiss_scores, faiss_indices = index.search(
-        query_vector,
-        index.ntotal,
-    )
+        faiss.normalize_L2(query_vector)
 
-    faiss_ranking = [
-        int(i)
-        for i in faiss_indices[0]
-        if int(i) in eligible_indices
-    ]
+        faiss_scores, faiss_indices = index.search(
+            query_vector,
+            index.ntotal,
+        )
 
-    faiss_time = time.perf_counter() - stage_start
+        faiss_ranking = [
+            int(i)
+            for i in faiss_indices[0]
+            if int(i) in eligible_indices
+        ]
 
-    logger.info(
-        "FAISS search completed | Time: %.2f milliseconds",
-        faiss_time * 1000,
-    )
+        faiss_score_lookup = {
+            int(chunk_index): float(score)
+            for score, chunk_index in zip(
+                faiss_scores[0],
+                faiss_indices[0],
+            )
+            if chunk_index != -1
+        }
+
+        faiss_time = time.perf_counter() - stage_start
+
+        logger.info(
+            "FAISS search completed | Time: %.2f milliseconds",
+            faiss_time * 1000,
+        )
 
     # 4. BM25 keyword search
     stage_start = time.perf_counter()
@@ -417,6 +439,10 @@ def search_chunks(
         key=lambda i: bm25_scores[i],
         reverse=True,
     )
+
+    # Without FAISS, drop chunks that share no keyword with the question.
+    if query_embedding is None:
+        bm25_ranking = [i for i in bm25_ranking if bm25_scores[i] > 0]
 
     bm25_time = time.perf_counter() - stage_start
 
@@ -447,15 +473,6 @@ def search_chunks(
         key=lambda i: fused_scores[i],
         reverse=True,
     )
-
-    faiss_score_lookup = {
-        int(chunk_index): float(score)
-        for score, chunk_index in zip(
-            faiss_scores[0],
-            faiss_indices[0],
-        )
-        if chunk_index != -1
-    }
 
     results = []
 

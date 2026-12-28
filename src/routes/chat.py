@@ -2,6 +2,7 @@
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from src.auth.jwt_auth import get_current_user
@@ -14,6 +15,8 @@ from src.services.session_service import (
 
 logger = get_logger("api.chat")
 router = APIRouter(tags=["Chat"])
+
+bearer_scheme = HTTPBearer()
 
 
 class ChatRequest(BaseModel):
@@ -29,11 +32,11 @@ class ChatResponse(BaseModel):
     escalation_id: str | None = None
 
 
-
 @router.post("/chat", response_model=ChatResponse)
 def chat(
     request: ChatRequest,
     current_user: dict = Depends(get_current_user),  # noqa: B008
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),  # noqa: B008
 ):
     start_time = time.perf_counter()
 
@@ -50,6 +53,9 @@ def chat(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Customer identity missing from token",
         )
+
+    # Preserve the original signed JWT for authenticated MCP calls.
+    access_token = credentials.credentials
 
     # Validate session ownership and status.
     session = get_session_by_id(request.session_id)
@@ -78,20 +84,19 @@ def chat(
         request.session_id,
     )
 
-    # Save the customer's message.
     add_message(
         session_id=request.session_id,
         role="user",
         content=request.message,
     )
 
-    # Generate the assistant's response.
     result = answer_question(
-        query=request.message,
-        customer_id=customer_id,
-    )
+    query=request.message,
+    customer_id=customer_id,
+    access_token=access_token,
+    session_id=request.session_id,
+)
 
-    # Save the assistant's response.
     add_message(
         session_id=request.session_id,
         role="assistant",

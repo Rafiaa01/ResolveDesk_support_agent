@@ -1,4 +1,3 @@
-
 import json
 import os
 import tempfile
@@ -26,10 +25,7 @@ def _atomic_write(file_path: Path, data):
     Write JSON through a temporary file and atomic replacement.
     Caller must already hold the file lock.
     """
-    fd, temp_path = tempfile.mkstemp(
-        dir=STATE_DIR,
-        suffix=".tmp"
-    )
+    fd, temp_path = tempfile.mkstemp(dir=STATE_DIR, suffix=".tmp")
 
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as file:
@@ -55,9 +51,7 @@ def read_json(filename: str, default=None):
             if default is not None:
                 return default
 
-            raise FileNotFoundError(
-                f"State file not found: {file_path}"
-            )
+            raise FileNotFoundError(f"State file not found: {file_path}")
 
         with file_path.open("r", encoding="utf-8") as file:
             return json.load(file)
@@ -90,22 +84,16 @@ def initialize_store():
         state_path = _get_state_path(filename)
 
         if not seed_path.exists():
-            raise FileNotFoundError(
-                f"Seed file not found: {seed_path}"
-            )
+            raise FileNotFoundError(f"Seed file not found: {seed_path}")
 
         lock = FileLock(str(state_path) + ".lock")
 
         with lock:
             if not state_path.exists():
-                data = json.loads(
-                    seed_path.read_text(encoding="utf-8")
-                )
+                data = json.loads(seed_path.read_text(encoding="utf-8"))
 
                 if not isinstance(data, list):
-                    raise ValueError(
-                        f"{filename} must contain a JSON list"
-                    )
+                    raise ValueError(f"{filename} must contain a JSON list")
 
                 _atomic_write(state_path, data)
 
@@ -131,21 +119,14 @@ def append_json(filename: str, record: dict):
         _atomic_write(file_path, records)
 
 
-def update_json(
-    filename: str,
-    key: str,
-    value: str,
-    updates: dict
-):
+def update_json(filename: str, key: str, value: str, updates: dict):
     """Update one record matching a key and value."""
     file_path = _get_state_path(filename)
     lock = FileLock(str(file_path) + ".lock")
 
     with lock:
         if not file_path.exists():
-            raise FileNotFoundError(
-                f"State file not found: {file_path}"
-            )
+            raise FileNotFoundError(f"State file not found: {file_path}")
 
         with file_path.open("r", encoding="utf-8") as file:
             records = json.load(file)
@@ -164,11 +145,10 @@ def update_json(
                 break
 
         if not found:
-            raise ValueError(
-                f"No record found where {key}={value}"
-            )
+            raise ValueError(f"No record found where {key}={value}")
 
         _atomic_write(file_path, records)
+
 
 def append_to_json_list_field(
     filename: str,
@@ -184,9 +164,7 @@ def append_to_json_list_field(
 
     with lock:
         if not file_path.exists():
-            raise FileNotFoundError(
-                f"State file not found: {file_path}"
-            )
+            raise FileNotFoundError(f"State file not found: {file_path}")
 
         with file_path.open("r", encoding="utf-8") as file:
             records = json.load(file)
@@ -199,14 +177,10 @@ def append_to_json_list_field(
         for record in records:
             if isinstance(record, dict) and record.get(key) == value:
                 if not isinstance(record.get(field), list):
-                    raise ValueError(
-                        f"{field} must be a list"
-                    )
+                    raise ValueError(f"{field} must be a list")
 
                 record[field].append(item)
                 _atomic_write(file_path, records)
                 return
 
-        raise ValueError(
-            f"No record found where {key}={value}"
-        )
+        raise ValueError(f"No record found where {key}={value}")

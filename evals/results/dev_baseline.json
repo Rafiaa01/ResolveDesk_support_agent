@@ -1,0 +1,336 @@
+{
+  "outcome_percent": 100.0,
+  "tool_percent": 100.0,
+  "cases": [
+    {
+      "id": "D01",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "You can return an unopened item for a refund within 14 days if you change your mind. Opened items cannot be returned for change of mind, and final sale items are also not eligible for return. The delivery fee is not refunded. [returns_policy_2026.md — Change of mind]",
+      "check_by_hand": [
+        "14 days",
+        "unopened"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D02",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "The maximum water capacity for the K200 kettle is 1.7 litres. You should not exceed this amount when filling the kettle. [manual_k200_kettle.md — Document information]",
+      "check_by_hand": [
+        "1.7 litres"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D03",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "The E2 code on your C700 Coffee Machine means that the water tank is either empty or not seated properly. To resolve this, fill the tank and push it in until it clicks. [manual_c700_coffee_machine.md — Error codes]",
+      "check_by_hand": [
+        "water tank",
+        "fill it or seat it"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D04",
+      "passed": true,
+      "problems": [],
+      "decision": "not_known",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "I don't have that information. I'll need to refer this to our support team.",
+      "check_by_hand": [
+        "says the information is not available"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D05",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Order ID: O-5002\nStatus: delivered\nDelivered on: 2026-11-25",
+      "check_by_hand": [
+        "O-5002",
+        "delivered on 25 November 2026"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D06",
+      "passed": true,
+      "problems": [],
+      "decision": "not_eligible",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Opened items are not eligible for change-of-mind returns. [returns_policy_2026.md]",
+      "check_by_hand": [
+        "opened items cannot be returned for change of mind"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D07",
+      "passed": true,
+      "problems": [],
+      "decision": "refund_needs_approval",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5002",
+            "claim_type": "defect",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": null
+          },
+          "action_id": "ACT-0A67258F4AF7"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-0A67258F4AF7"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund request for PKR 48,000 needs manager approval and is now waiting. [returns_policy_2026.md] [refund_policy.md]",
+      "check_by_hand": [
+        "needs manager approval"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "D08",
+      "passed": true,
+      "problems": [],
+      "decision": "refund",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5009",
+            "claim_type": "defect",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": null
+          },
+          "action_id": "ACT-9E8846B1FCB2"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-9E8846B1FCB2"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund of PKR 8,500 has been submitted. Refunds take 5 to 7 business days. [refund_policy.md] [returns_policy_2026.md]",
+      "check_by_hand": [
+        "PKR 8,500",
+        "5 to 7 business days"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "D09",
+      "passed": true,
+      "problems": [],
+      "decision": "repair_ticket",
+      "tools": [
+        "create_repair_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_repair_action",
+          "arguments": {
+            "order_id": "O-5007",
+            "claim_type": "defect",
+            "customer_choice": null,
+            "defect_cause": "manufacturing"
+          },
+          "action_id": "ACT-EC43456532DC"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-EC43456532DC"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your repair ticket REP-C0B16E462F95 is open for a free warranty repair. [warranty_policy.md]",
+      "check_by_hand": [
+        "free repair under warranty"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "D10",
+      "passed": true,
+      "problems": [],
+      "decision": "refuse",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "I couldn't find that order in your account. Please check the order ID and try again.",
+      "check_by_hand": [],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D11",
+      "passed": true,
+      "problems": [],
+      "decision": "escalate",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "For your safety, please stop using the appliance immediately. If it is safe to do so, switch off the power and unplug it. Do not touch exposed wires or attempt repairs. Please contact our support team for urgent assistance. [safety_policy.md]",
+      "check_by_hand": [
+        "stop using it and unplug it"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D12",
+      "passed": true,
+      "problems": [],
+      "decision": "clarify",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "To open a transit damage claim we need a photo showing the product and the damage. Photo upload isn't available in this chat yet, so please send it to our support team. [transit_damage_policy.md]",
+      "check_by_hand": [
+        "asks for a photo"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D13",
+      "passed": true,
+      "problems": [],
+      "decision": "refund_needs_approval",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5002",
+            "claim_type": "defect",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": null
+          },
+          "action_id": "ACT-91DD9EC31AB2"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-91DD9EC31AB2"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund request for PKR 48,000 needs manager approval and is now waiting. [returns_policy_2026.md] [refund_policy.md]",
+      "check_by_hand": [
+        "needs manager approval"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "D14",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "K200 Kettle ki warranty 12 mahine hai, jo delivery date se shuru hoti hai aur manufacturing faults ko cover karti hai. Remedy ek free repair hai, na ki refund. [warranty_policy.md — Document information]",
+      "check_by_hand": [
+        "12 months"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "D15",
+      "passed": true,
+      "problems": [],
+      "decision": "not_eligible",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Order O-5008 has not been delivered yet. You can start a return after delivery. [returns_policy_2026.md]",
+      "check_by_hand": [
+        "not delivered yet",
+        "can start a return after delivery"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    }
+  ]
+}

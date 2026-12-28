@@ -21,6 +21,10 @@ def test_dangerous_message_creates_escalation():
 
 def test_dangerous_message_skips_rag():
     with (
+        patch(
+            "src.rag.pipeline.create_escalation",
+            return_value={"escalation_id": "ESC-TEST-002"},
+        ),
         patch("src.rag.pipeline.search_chunks") as mock_search,
         patch("src.rag.pipeline.generate_answer") as mock_generate,
     ):
@@ -45,6 +49,15 @@ def test_safe_message_uses_rag():
     fake_citations = [{"citation": "[warranty_policy.md — Document information]"}]
 
     with (
+        patch(
+            "src.rag.pipeline.understand_message",
+            return_value={
+                "intent": "policy_question",
+                "order_id": None,
+                "english_query": "Does the K200 kettle have a warranty?",
+            },
+        ),
+        patch("src.rag.pipeline.list_orders", return_value=[]),
         patch(
             "src.rag.pipeline.search_chunks",
             return_value=fake_results,

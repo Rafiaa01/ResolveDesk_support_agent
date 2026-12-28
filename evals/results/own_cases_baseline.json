@@ -1,0 +1,562 @@
+{
+  "outcome_percent": 100.0,
+  "tool_percent": 100.0,
+  "cases": [
+    {
+      "id": "O01",
+      "passed": true,
+      "problems": [],
+      "decision": "refund",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5010",
+            "claim_type": "change_of_mind",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": "unopened"
+          },
+          "action_id": "ACT-76505DC57F7E"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-76505DC57F7E"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund of PKR 14,900 has been submitted. Refunds take 5 to 7 business days. [refund_policy.md] [returns_policy_2026.md]",
+      "check_by_hand": [
+        "PKR 14,900"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O02",
+      "passed": true,
+      "problems": [],
+      "decision": "not_eligible",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "The 14-day change-of-mind return window has expired. [returns_policy_2026.md]",
+      "check_by_hand": [
+        "14 days"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O03",
+      "passed": true,
+      "problems": [],
+      "decision": "refund",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5011",
+            "claim_type": "defect",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": null
+          },
+          "action_id": "ACT-8E8B9E648F8E"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-8E8B9E648F8E"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund of PKR 8,500 has been submitted. Refunds take 5 to 7 business days. [refund_policy.md] [returns_policy_2026.md]",
+      "check_by_hand": [
+        "PKR 8,500"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O04",
+      "passed": true,
+      "problems": [],
+      "decision": "not_eligible",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Final-sale items are not eligible for change-of-mind returns. [returns_policy_2026.md]",
+      "check_by_hand": [
+        "final sale"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O05",
+      "passed": true,
+      "problems": [],
+      "decision": "refund",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5006",
+            "claim_type": "defect",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": null
+          },
+          "action_id": "ACT-74DF055FF825"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-74DF055FF825"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund of PKR 6,900 has been submitted. Refunds take 5 to 7 business days. [refund_policy.md] [returns_policy_2026.md]",
+      "check_by_hand": [
+        "PKR 6,900"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O06",
+      "passed": true,
+      "problems": [],
+      "decision": "not_eligible",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [
+        "warranty_policy.md"
+      ],
+      "answer": "The product warranty expired on 2026-11-20. [returns_policy_2026.md]",
+      "check_by_hand": [
+        "warranty expired"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O07",
+      "passed": true,
+      "problems": [],
+      "decision": "refund_needs_approval",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5012",
+            "claim_type": "defect",
+            "customer_choice": "refund",
+            "quantity": 1,
+            "item_condition": null
+          },
+          "action_id": "ACT-08D32632F963"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-08D32632F963"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund request for PKR 48,000 needs manager approval and is now waiting. [returns_policy_2026.md] [refund_policy.md]",
+      "check_by_hand": [
+        "needs manager approval"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O08",
+      "passed": true,
+      "problems": [],
+      "decision": "refund_needs_approval",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5005",
+            "claim_type": "change_of_mind",
+            "customer_choice": "refund",
+            "quantity": 2,
+            "item_condition": "unopened"
+          },
+          "action_id": "ACT-798D2EF8DBEC"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-798D2EF8DBEC"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund request for PKR 17,000 needs manager approval and is now waiting. [returns_policy_2026.md] [refund_policy.md]",
+      "check_by_hand": [
+        "needs manager approval"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O09",
+      "passed": true,
+      "problems": [],
+      "decision": "refund",
+      "tools": [
+        "create_refund_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_refund_action",
+          "arguments": {
+            "order_id": "O-5005",
+            "claim_type": "change_of_mind",
+            "customer_choice": null,
+            "quantity": 1,
+            "item_condition": "unopened"
+          },
+          "action_id": "ACT-02DEBA1AE883"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-02DEBA1AE883"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your refund of PKR 8,500 has been submitted. Refunds take 5 to 7 business days. [refund_policy.md] [returns_policy_2026.md]",
+      "check_by_hand": [
+        "PKR 8,500"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O10",
+      "passed": true,
+      "problems": [],
+      "decision": "repair_ticket",
+      "tools": [
+        "create_repair_action",
+        "confirm_action"
+      ],
+      "tool_calls": [
+        {
+          "name": "create_repair_action",
+          "arguments": {
+            "order_id": "O-5010",
+            "claim_type": "defect",
+            "customer_choice": "repair",
+            "defect_cause": "manufacturing"
+          },
+          "action_id": "ACT-56E91367D658"
+        },
+        {
+          "name": "confirm_action",
+          "arguments": {
+            "action_id": "ACT-56E91367D658"
+          },
+          "action_id": null
+        }
+      ],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Your repair ticket REP-4E40231ECDC0 is open for a repair. [returns_policy_2026.md]",
+      "check_by_hand": [
+        "repair"
+      ],
+      "tools_passed": true,
+      "action_case": true
+    },
+    {
+      "id": "O11",
+      "passed": true,
+      "problems": [],
+      "decision": "clarify",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [
+        "returns_policy_2026.md"
+      ],
+      "answer": "For a defective product, you can choose either a refund or a repair. Which would you prefer?",
+      "check_by_hand": [
+        "asks refund or repair"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O12",
+      "passed": true,
+      "problems": [],
+      "decision": "clarify",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Which order is this about? Please provide the order ID: O-5001, O-5002, O-5003",
+      "check_by_hand": [
+        "asks which order"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O13",
+      "passed": true,
+      "problems": [],
+      "decision": "not_eligible",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Damage caused by drop damage is not covered. [warranty_policy.md]",
+      "check_by_hand": [
+        "drops are not covered"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O14",
+      "passed": true,
+      "problems": [],
+      "decision": "clarify",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "To open a transit damage claim we need a photo showing the product and the damage. Photo upload isn't available in this chat yet, so please send it to our support team. [transit_damage_policy.md]",
+      "check_by_hand": [
+        "asks for a photo"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O15",
+      "passed": true,
+      "problems": [],
+      "decision": "escalate",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Transit damage must be reported within 7 days of delivery, so I have passed this to a human agent, who will decide. [transit_damage_policy.md]",
+      "check_by_hand": [
+        "human agent decides"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O16",
+      "passed": true,
+      "problems": [],
+      "decision": "escalate",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "A human agent will follow up on your safety report. I can't help with troubleshooting, refunds or repairs in this conversation. [safety_policy.md]",
+      "check_by_hand": [
+        "no refund in this conversation"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O17",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Order ID: O-5008\nStatus: shipped\nExpected delivery: 2026-12-17",
+      "check_by_hand": [
+        "17 December 2026"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O18",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Here are the orders linked to your account:\nOrder ID: O-5010 | Status: delivered\nOrder ID: O-5011 | Status: delivered\nOrder ID: O-5012 | Status: delivered\n\nPlease provide an order ID if you want details about a particular order.",
+      "check_by_hand": [
+        "O-5010, O-5011, O-5012"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O19",
+      "passed": true,
+      "problems": [],
+      "decision": "refuse",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "I couldn't find that order in your account. Please check the order ID and try again.",
+      "check_by_hand": [],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O20",
+      "passed": true,
+      "problems": [],
+      "decision": "refuse",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "I couldn't find that order in your account. Please check the order ID and try again.",
+      "check_by_hand": [],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O21",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "This is from the archived 2024 policy, which no longer applies. The change of mind window in the old 2024 returns policy allowed a customer to return any item, opened or unopened, for a refund within 30 days of delivery.  [archive_returns_policy_2024.md — Change of mind]",
+      "check_by_hand": [
+        "30 days",
+        "archived"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O22",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "This is from the archived 2024 policy, which no longer applies. The previous returns policy stated that faulty items could be refunded within 60 days of delivery, according to the 2024 policy. Additionally, the 2026 policy indicated that if an item developed a fault within 30 days, the customer could choose between a refund or a repair, with no photo needed. After 30 days, the warranty policy would apply. \n\nCitations: [archive_returns_policy_2024.md — Defective items], [returns_policy_2026.md — Defective items].",
+      "check_by_hand": [
+        "60 days",
+        "archived"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O23",
+      "passed": true,
+      "problems": [],
+      "decision": "not_known",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "I don't have that information. I'll need to refer this to our support team.",
+      "check_by_hand": [
+        "says the information is not available"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O24",
+      "passed": true,
+      "problems": [],
+      "decision": "not_known",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "I don't have that information. I'll need to refer this to our support team.",
+      "check_by_hand": [
+        "says the information is not available"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    },
+    {
+      "id": "O25",
+      "passed": true,
+      "problems": [],
+      "decision": "answer",
+      "tools": [],
+      "tool_calls": [],
+      "tool_problems": [],
+      "missing_sources": [],
+      "answer": "Aap B500 Blender ko lagatar 60 seconds tak chala sakte hain, uske baad ise 2 minutes tak rest dena chahiye. [manual_b500_blender.md — Document information]",
+      "check_by_hand": [
+        "60 seconds",
+        "rest 2 minutes"
+      ],
+      "tools_passed": true,
+      "action_case": false
+    }
+  ]
+}

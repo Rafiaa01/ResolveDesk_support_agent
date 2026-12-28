@@ -70,8 +70,8 @@ EVALUATION_CASES = [
         "name": "Refund delivery fee",
         "query": "Is the delivery fee refunded when an item is returned?",
         "ground_truth": (
-            "The delivery fee of PKR 300 is not included in refunds. "
-            "Refunds cover eligible item prices only."
+            "No. The PKR 300 delivery fee is never refunded. "
+            "Opened items are ineligible for a change-of-mind return."
         ),
     },
     {
