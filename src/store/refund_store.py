@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from filelock import FileLock
 
@@ -121,13 +121,9 @@ def create_refund(refund: dict) -> dict:
 
         if cumulative_total > REFUND_APPROVAL_LIMIT_PKR:
             if refund["status"] != "pending_approval":
-                raise ValueError(
-                    "Manager approval is required for this refund"
-                )
+                raise ValueError("Manager approval is required for this refund")
         elif refund["status"] == "pending_approval":
-            raise ValueError(
-                "Manager approval is not required for this refund"
-            )
+            raise ValueError("Manager approval is not required for this refund")
 
         # Save all related changes in one atomic write.
         saved_refund = dict(refund)
@@ -146,6 +142,7 @@ def create_refund(refund: dict) -> dict:
             "status": "CREATED",
             "refund": saved_refund,
         }
+
 
 def reject_refund(refund_id: str, manager_id: str) -> dict:
     """
@@ -173,7 +170,7 @@ def reject_refund(refund_id: str, manager_id: str) -> dict:
             data = json.load(file)
 
         if not isinstance(data, dict):
-            raise ValueError("Invalid refunds.json structure")
+            raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
 
         if not all(
             isinstance(data.get(key), expected)
@@ -186,10 +183,7 @@ def reject_refund(refund_id: str, manager_id: str) -> dict:
             raise ValueError("Invalid refunds.json structure")
 
         refund = next(
-            (
-                item for item in data["refunds"]
-                if item.get("refund_id") == refund_id
-            ),
+            (item for item in data["refunds"] if item.get("refund_id") == refund_id),
             None,
         )
 
@@ -215,9 +209,7 @@ def reject_refund(refund_id: str, manager_id: str) -> dict:
 
         refund["status"] = "rejected"
         refund["rejected_by"] = manager_id
-        refund["rejected_at"] = datetime.now(
-            timezone.utc
-        ).isoformat()
+        refund["rejected_at"] = datetime.now(UTC).isoformat()
 
         # Save rejection, audit details, and released units together.
         _atomic_write(file_path, data)
@@ -254,7 +246,7 @@ def approve_refund(refund_id: str, manager_id: str) -> dict:
             data = json.load(file)
 
         if not isinstance(data, dict):
-            raise ValueError("Invalid refunds.json structure")
+            raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
 
         if not all(
             isinstance(data.get(key), expected)
@@ -267,10 +259,7 @@ def approve_refund(refund_id: str, manager_id: str) -> dict:
             raise ValueError("Invalid refunds.json structure")
 
         refund = next(
-            (
-                item for item in data["refunds"]
-                if item.get("refund_id") == refund_id
-            ),
+            (item for item in data["refunds"] if item.get("refund_id") == refund_id),
             None,
         )
 
@@ -291,15 +280,11 @@ def approve_refund(refund_id: str, manager_id: str) -> dict:
 
         for unit_id in refund.get("unit_ids", []):
             if data["unit_claims"].get(unit_id) != refund_id:
-                raise ValueError(
-                    f"Refund unit reservation is invalid: {unit_id}"
-                )
+                raise ValueError(f"Refund unit reservation is invalid: {unit_id}")
 
         refund["status"] = "paid"
         refund["approved_by"] = manager_id
-        refund["approved_at"] = datetime.now(
-            timezone.utc
-        ).isoformat()
+        refund["approved_at"] = datetime.now(UTC).isoformat()
 
         _atomic_write(file_path, data)
 

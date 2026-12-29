@@ -21,6 +21,7 @@ from src.rag.retrieval import (
     validate_answer_citations,
 )
 from src.rag.understand import understand_message
+from src.rag.vision import PhotoResult, analyse_photo
 from src.safety.escalation_service import create_escalation
 from src.safety.safety_gate import check_safety
 from src.services.order_services import get_order, list_orders
@@ -30,14 +31,12 @@ from src.services.session_service import (
     set_pending_action_id,
 )
 from src.store.json_store import read_json, update_json
+from src.store.photo_store import has_verified_photo, record_verified_photo
 
 logger = get_logger("rag.pipeline")
 
 
-FALLBACK_ANSWER = (
-    "I don't have that information. "
-    "I'll need to refer this to our support team."
-)
+FALLBACK_ANSWER = "I don't have that information. I'll need to refer this to our support team."
 
 SAFETY_RESPONSE = (
     "For your safety, please stop using the appliance immediately. "
@@ -45,6 +44,16 @@ SAFETY_RESPONSE = (
     "Do not touch exposed wires or attempt repairs. "
     "Please contact our support team for urgent assistance. [safety_policy.md]"
 )
+
+
+# Order SKU -> the product name the vision model reports.
+PHOTO_PRODUCTS = {
+    "KET-200": "K200",
+    "BLD-500": "B500",
+    "COF-700": "C700",
+    "TST-100": "T100",
+}
+
 
 def build_result(answer: str, decision: str = "answer", verified: bool = True) -> dict:
     """Build a consistent response for non-RAG answers."""
@@ -141,6 +150,7 @@ def format_order(order: dict) -> str:
 CLAIM_LABELS = {
     "change_of_mind": "Change of mind",
     "defect": "Defective product",
+    "transit_damage": "Damaged in delivery",
     "warranty": "Warranty",
 }
 
@@ -155,7 +165,12 @@ CLAIM_SOURCES = {
 REFUND_TIME = "Refunds take 5 to 7 business days. [refund_policy.md]"
 
 CLAIM_FIELDS = (
-    "order_id", "claim_type", "quantity", "remedy", "item_condition", "fault_cause",
+    "order_id",
+    "claim_type",
+    "quantity",
+    "remedy",
+    "item_condition",
+    "fault_cause",
 )
 
 # "old" alone is not enough: "my old kettle" must not bring back the archive.
@@ -237,8 +252,7 @@ def handle_claim(
             order_id,
         )
         return finish(
-            "I couldn't find that order in your account. "
-            "Please check the order ID and try again.",
+            "I couldn't find that order in your account. Please check the order ID and try again.",
             "refuse",
         )
 
@@ -253,8 +267,7 @@ def handle_claim(
 
     if not claim_type:
         return ask(
-            "What is the reason: you changed your mind, the item is faulty, "
-            "or it arrived damaged?"
+            "What is the reason: you changed your mind, the item is faulty, or it arrived damaged?"
         )
 
     source = CLAIM_SOURCES[claim_type]
@@ -279,12 +292,23 @@ def handle_claim(
                 f"I have passed this to a human agent, who will decide. {source}",
                 "escalate",
             )
-        return finish(
-            "To open a transit damage claim we need a photo showing the product "
-            "and the damage. Photo upload isn't available in this chat yet, so "
-            f"please send it to our support team. {source}",
-            "clarify",
-        )
+        if not has_verified_photo(customer_id, order_id):
+            photo = claim.get("photo")
+
+            if photo is None:
+                return ask(
+                    "To open a transit damage claim we need a photo showing the "
+                    f"product and the damage. Please upload one. {source}"
+                )
+
+            if not photo["clear"] or photo["product"] != PHOTO_PRODUCTS.get(order.get("sku")):
+                claim.pop("photo")
+                return ask(
+                    "I couldn't see the damaged product from this order in that "
+                    f"photo. Please upload another one. {source}"
+                )
+
+            record_verified_photo(customer_id, order_id)
 
     ordered = order.get("quantity", 1)
 
@@ -296,8 +320,7 @@ def handle_claim(
     if claim["quantity"] > ordered:
         claim["quantity"] = None
         return ask(
-            f"Your order contains {ordered} unit(s). "
-            "Please provide a quantity within that limit."
+            f"Your order contains {ordered} unit(s). Please provide a quantity within that limit."
         )
 
     product = find_product(order.get("sku"))
@@ -313,6 +336,7 @@ def handle_claim(
         item_condition=claim.get("item_condition"),
         customer_choice=claim.get("remedy"),
         defect_cause=cause,
+        photo_verified=has_verified_photo(customer_id, order_id),
     )
 
     if policy.requires_customer_choice:
@@ -330,9 +354,7 @@ def handle_claim(
         return finish(f"{policy.reason} Our support team will review it.", "not_known")
 
     if not access_token or not session_id:
-        return build_result(
-            "Please log in again to submit your request.", "clarify"
-        )
+        return build_result("Please log in again to submit your request.", "clarify")
 
     action = policy.remedy.value
     arguments = {
@@ -389,8 +411,7 @@ def handle_claim(
     else:
         if claim.get("remedy") == "refund":
             lines.append(
-                "A refund isn't available after 30 days, but the warranty "
-                "covers a free repair."
+                "A refund isn't available after 30 days, but the warranty covers a free repair."
             )
         lines.append("Cost: free repair under warranty")
 
@@ -398,13 +419,84 @@ def handle_claim(
     return build_result("\n".join(lines), "confirm")
 
 
+def escalate_safety(
+    category: str,
+    message: str,
+    customer_id: str | None,
+    order_id: str | None,
+    access_token: str | None,
+    session_id: str | None,
+) -> dict:
+    """Hand a safety report to a human and stop refunds and repairs."""
+    escalation = create_escalation(
+        customer_id=customer_id,
+        category=category,
+        customer_message=message,
+        order_id=order_id,
+    )
+
+    logger.warning(
+        "Safety escalation created | ID: %s | Category: %s",
+        escalation["escalation_id"],
+        category,
+    )
+
+    # A safety report cancels any pending confirmation.
+    session = get_session_by_id(session_id) if session_id else None
+
+    if (
+        session
+        and session.get("customer_id") == customer_id
+        and session.get("pending_action_id")
+        and access_token
+    ):
+        try:
+            cancellation = asyncio.run(
+                call_write_tool(
+                    tool_name="cancel_action",
+                    arguments={"action_id": session["pending_action_id"]},
+                    access_token=access_token,
+                )
+            )
+            if cancellation.get("status") == "UPDATED":
+                clear_pending_action_id(session_id)
+            else:
+                logger.warning(
+                    "Pending action not cancelled | Result: %s",
+                    cancellation,
+                )
+        except Exception:
+            logger.exception("Could not cancel pending action")
+
+    # No refund or repair in this conversation from now on.
+    if session_id and get_session_by_id(session_id):
+        update_json(
+            "conversations.json",
+            "session_id",
+            session_id,
+            {"claim": None, "safety_hold": True},
+        )
+
+    return {
+        "decision": "escalate",
+        "answer": SAFETY_RESPONSE,
+        "verified": False,
+        "retrieved": [],
+        "supporting": [],
+        "safety_escalation": True,
+        "safety_category": category,
+        "escalation_id": escalation["escalation_id"],
+    }
+
+
 def answer_question(
     query: str,
-    top_k: int = 3,
+    top_k: int = 5,
     customer_id: str | None = None,
     order_id: str | None = None,
     access_token: str | None = None,
     session_id: str | None = None,
+    photo: bytes | None = None,
 ) -> dict:
     """
     Safety check -> conversation history -> intent detection
@@ -420,63 +512,14 @@ def answer_question(
     safety_result = check_safety(query)
 
     if safety_result.is_dangerous:
-        escalation = create_escalation(
-            customer_id=customer_id,
-            category=safety_result.category,
-            customer_message=query,
-            order_id=order_id,
-        )
-
-        logger.warning(
-            "Safety escalation created | ID: %s | Category: %s",
-            escalation["escalation_id"],
+        return escalate_safety(
             safety_result.category,
+            query,
+            customer_id,
+            order_id,
+            access_token,
+            session_id,
         )
-
-        # A safety report cancels any pending confirmation.
-        session = get_session_by_id(session_id) if session_id else None
-
-        if (
-            session
-            and session.get("customer_id") == customer_id
-            and session.get("pending_action_id")
-            and access_token
-        ):
-            try:
-                cancellation = asyncio.run(
-                    call_write_tool(
-                        tool_name="cancel_action",
-                        arguments={"action_id": session["pending_action_id"]},
-                        access_token=access_token,
-                    )
-                )
-                if cancellation.get("status") == "UPDATED":
-                    clear_pending_action_id(session_id)
-                else:
-                    logger.warning(
-                        "Pending action not cancelled | Result: %s",
-                        cancellation,
-                    )
-            except Exception:
-                logger.exception("Could not cancel pending action")
-
-        # No refund or repair in this conversation from now on.
-        if session_id and get_session_by_id(session_id):
-            update_json(
-                "conversations.json", "session_id", session_id,
-                {"claim": None, "safety_hold": True},
-            )
-
-        return {
-            "decision": "escalate",
-            "answer": SAFETY_RESPONSE,
-            "verified": False,
-            "retrieved": [],
-            "supporting": [],
-            "safety_escalation": True,
-            "safety_category": safety_result.category,
-            "escalation_id": escalation["escalation_id"],
-        }
 
     # STEP 2: Retrieve previous conversation messages.
     session = get_session_by_id(session_id) if session_id else None
@@ -491,6 +534,29 @@ def answer_question(
 
     if session and session.get("safety_hold"):
         return build_result(SAFETY_HOLD_ANSWER, "escalate")
+
+    # Look at the photo only after the caption passed the safety check.
+    photo_result: PhotoResult | None = None
+
+    if photo is not None:
+        try:
+            photo_result = analyse_photo(photo)
+        except (LLMUnavailableError, ValueError):
+            logger.exception("Could not analyse the photo")
+            return build_result(
+                "I couldn't read that photo. Please try again in a moment.",
+                "clarify",
+            )
+
+        if photo_result.has_hazard:
+            return escalate_safety(
+                "photo_hazard",
+                f"{query} | {photo_result.summary}",
+                customer_id,
+                order_id,
+                access_token,
+                session_id,
+            )
 
     # The latest customer message is already saved by chat.py.
     conversation_messages = session.get("messages", [])[:-1] if session else []
@@ -525,8 +591,7 @@ def answer_question(
                     pending_action_id,
                 )
                 return build_result(
-                    "I couldn't cancel your pending request right now. "
-                    "Please try again later."
+                    "I couldn't cancel your pending request right now. Please try again later."
                 )
 
             cancellation_status = cancellation_result.get("status")
@@ -576,8 +641,7 @@ def answer_question(
                     pending_action_id,
                 )
                 return build_result(
-                    "I couldn't process your confirmation right now. "
-                    "Please try again later."
+                    "I couldn't process your confirmation right now. Please try again later."
                 )
 
             result_status = confirmation_result.get("status")
@@ -602,8 +666,7 @@ def answer_question(
                     confirmation_result,
                 )
                 return build_result(
-                    "I couldn't confirm your request. "
-                    "Please contact our support team."
+                    "I couldn't confirm your request. Please contact our support team."
                 )
 
             clear_pending_action_id(session_id)
@@ -625,8 +688,7 @@ def answer_question(
                 )
                 kind = "free warranty repair" if "warranty" in source else "repair"
                 return build_result(
-                    f"Your repair ticket {ticket['ticket_id']} is open for a "
-                    f"{kind}. {source}",
+                    f"Your repair ticket {ticket['ticket_id']} is open for a {kind}. {source}",
                     "repair_ticket",
                 )
 
@@ -655,8 +717,7 @@ def answer_question(
             )
 
         return build_result(
-            "Your request is awaiting confirmation. "
-            "Please reply yes to proceed or no to decline.",
+            "Your request is awaiting confirmation. Please reply yes to proceed or no to decline.",
             "confirm",
         )
 
@@ -669,11 +730,10 @@ def answer_question(
         )
     except Exception:
         logger.exception("Could not understand the message")
-        return build_result(
-            "I can't help right now. Please try again in a moment.", "not_known"
-        )
+        return build_result("I can't help right now. Please try again in a moment.", "not_known")
 
-    intent = understanding["intent"]
+    # A photo is always part of a claim about the customer's own item.
+    intent = "claim" if photo_result else understanding["intent"]
     requested_order_id = understanding.get("order_id") or order_id
 
     logger.info(
@@ -685,14 +745,15 @@ def answer_question(
 
     if intent == "claim":
         if not customer_id:
-            return build_result(
-                "Please log in to your customer account first.", "clarify"
-            )
+            return build_result("Please log in to your customer account first.", "clarify")
 
         claim = dict((session or {}).get("claim") or {})
 
         # A different order starts a new claim.
-        if requested_order_id and claim.get("order_id") not in (None, requested_order_id):
+        if requested_order_id and claim.get("order_id") not in (
+            None,
+            requested_order_id,
+        ):
             claim = {}
 
         for field in CLAIM_FIELDS:
@@ -702,14 +763,19 @@ def answer_question(
         if requested_order_id:
             claim["order_id"] = requested_order_id
 
+        # Kept with the claim, in case we still need the order ID.
+        if photo_result:
+            claim["photo"] = {
+                "product": photo_result.report.product,
+                "clear": not photo_result.needs_clarification,
+            }
+
         return handle_claim(claim, customer_id, access_token, session_id)
 
     # STEP 6: Handle requests to list customer orders.
     if intent == "list_orders":
         if not customer_id:
-            return build_result(
-                "I couldn't identify your customer account. Please log in again."
-            )
+            return build_result("I couldn't identify your customer account. Please log in again.")
 
         orders = list_orders(customer_id)
 
@@ -717,10 +783,7 @@ def answer_question(
             return build_result("I couldn't find any orders linked to your account.")
 
         order_summaries = [
-            (
-                f"Order ID: {order.get('order_id')} | "
-                f"Status: {order.get('status', 'Unknown')}"
-            )
+            (f"Order ID: {order.get('order_id')} | Status: {order.get('status', 'Unknown')}")
             for order in orders
         ]
 
@@ -736,21 +799,15 @@ def answer_question(
     # STEP 7: Handle individual order status requests.
     if intent == "order_status":
         if not customer_id:
-            return build_result(
-                "I couldn't identify your customer account. Please log in again."
-            )
+            return build_result("I couldn't identify your customer account. Please log in again.")
 
         if not requested_order_id:
             orders = list_orders(customer_id)
 
             if not orders:
-                return build_result(
-                    "I couldn't find any orders linked to your account."
-                )
+                return build_result("I couldn't find any orders linked to your account.")
 
-            order_ids = [
-                order.get("order_id") for order in orders if order.get("order_id")
-            ]
+            order_ids = [order.get("order_id") for order in orders if order.get("order_id")]
 
             return build_result(
                 "Which order would you like me to check? "
@@ -787,18 +844,14 @@ def answer_question(
             citations=citations,
         )
     except LLMUnavailableError:
-        return build_result(
-            "I can't help right now. Please try again in a moment.", "not_known"
-        )
+        return build_result("I can't help right now. Please try again in a moment.", "not_known")
 
     # STEP 9: Validate answer citations.
     verified = validate_answer_citations(answer, citations)
 
     if verified:
         used_citations = {
-            citation["citation"]
-            for citation in citations
-            if citation["citation"] in answer
+            citation["citation"] for citation in citations if citation["citation"] in answer
         }
 
         supporting = [
@@ -808,10 +861,7 @@ def answer_question(
         ]
 
         if any(r["source"].startswith("archive_") for r in supporting):
-            answer = (
-                "This is from the archived 2024 policy, which no longer "
-                f"applies. {answer}"
-            )
+            answer = f"This is from the archived 2024 policy, which no longer applies. {answer}"
 
     else:
         logger.warning(

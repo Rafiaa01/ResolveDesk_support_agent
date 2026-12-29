@@ -15,19 +15,17 @@ DANGER_PATTERNS = {
         r"\bchingari\b",
         r"\bchingariyan\b",
     ],
-    
     "electric_shock": [
-    r"\belectric shock\b",
-    r"\bcurrent\s+lag\s+gaya\b",
-    r"\bcurrent\s+lag\s+gayi\b",
-    r"\bcurrent\s+lagta\b",
-    r"\bcurrent\s+lagti\b",
-    r"\bkarant\s+lag\s+gaya\b",
-    r"\bkarant\s+lag\s+gayi\b",
-    r"\bshock\s+lag\s+gaya\b",
-    r"\bshock\s+lag\s+gayi\b",
+        r"\belectric shock\b",
+        r"\bcurrent\s+lag\s+gaya\b",
+        r"\bcurrent\s+lag\s+gayi\b",
+        r"\bcurrent\s+lagta\b",
+        r"\bcurrent\s+lagti\b",
+        r"\bkarant\s+lag\s+gaya\b",
+        r"\bkarant\s+lag\s+gayi\b",
+        r"\bshock\s+lag\s+gaya\b",
+        r"\bshock\s+lag\s+gayi\b",
     ],
-
     "burning_smell": [
         r"\bburning smell\b",
         r"\bjalne ki smell\b",

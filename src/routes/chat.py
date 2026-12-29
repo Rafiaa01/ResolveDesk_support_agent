@@ -1,13 +1,13 @@
-
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from src.auth.jwt_auth import get_current_user
 from src.core.log_config import get_logger
 from src.rag.pipeline import answer_question
+from src.rag.vision import MAX_IMAGE_BYTES, check_photo
 from src.services.session_service import (
     add_message,
     get_session_by_id,
@@ -38,6 +38,39 @@ def chat(
     current_user: dict = Depends(get_current_user),  # noqa: B008
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),  # noqa: B008
 ):
+    return handle_turn(request.session_id, request.message, current_user, credentials)
+
+
+@router.post("/chat/photo", response_model=ChatResponse)
+def chat_with_photo(
+    session_id: str = Form(),
+    photo: UploadFile = File(),  # noqa: B008
+    message: str = Form("Here is the photo.", min_length=1, max_length=5000),
+    current_user: dict = Depends(get_current_user),  # noqa: B008
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),  # noqa: B008
+):
+    # One byte over the limit is enough to know it is too large.
+    image = photo.file.read(MAX_IMAGE_BYTES + 1)
+
+    try:
+        check_photo(image)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from error
+
+    return handle_turn(session_id, message, current_user, credentials, image)
+
+
+def handle_turn(
+    session_id: str,
+    message: str,
+    current_user: dict,
+    credentials: HTTPAuthorizationCredentials,
+    photo: bytes | None = None,
+) -> ChatResponse:
+    """Checks and saving shared by text and photo messages."""
     start_time = time.perf_counter()
 
     if current_user.get("role") != "customer":
@@ -58,7 +91,7 @@ def chat(
     access_token = credentials.credentials
 
     # Validate session ownership and status.
-    session = get_session_by_id(request.session_id)
+    session = get_session_by_id(session_id)
 
     if session is None:
         raise HTTPException(
@@ -79,26 +112,28 @@ def chat(
         )
 
     logger.info(
-        "Chat request received | Customer: %s | Session: %s",
+        "Chat request received | Customer: %s | Session: %s | Photo: %s",
         customer_id,
-        request.session_id,
+        session_id,
+        photo is not None,
     )
 
     add_message(
-        session_id=request.session_id,
+        session_id=session_id,
         role="user",
-        content=request.message,
+        content=f"{message} [photo attached]" if photo else message,
     )
 
     result = answer_question(
-    query=request.message,
-    customer_id=customer_id,
-    access_token=access_token,
-    session_id=request.session_id,
-)
+        query=message,
+        customer_id=customer_id,
+        access_token=access_token,
+        session_id=session_id,
+        photo=photo,
+    )
 
     add_message(
-        session_id=request.session_id,
+        session_id=session_id,
         role="assistant",
         content=result["answer"],
     )
@@ -108,7 +143,7 @@ def chat(
     logger.info(
         "Chat request completed | Customer: %s | Session: %s | Verified: %s | Safety: %s | Total time: %.2f ms",
         customer_id,
-        request.session_id,
+        session_id,
         result["verified"],
         result["safety_escalation"],
         elapsed_ms,

@@ -111,9 +111,7 @@ def append_json(filename: str, record: dict):
             records = []
 
         if not isinstance(records, list):
-            raise ValueError(  # noqa: TRY004
-                f"{filename} must contain a JSON list"
-            )
+            raise ValueError(f"{filename} must contain a JSON list")  # noqa: TRY004
 
         records.append(record)
         _atomic_write(file_path, records)
@@ -132,9 +130,7 @@ def update_json(filename: str, key: str, value: str, updates: dict):
             records = json.load(file)
 
         if not isinstance(records, list):
-            raise ValueError(  # noqa: TRY004
-                f"{filename} must contain a JSON list"
-            )
+            raise ValueError(f"{filename} must contain a JSON list")  # noqa: TRY004
 
         found = False
 
@@ -170,9 +166,7 @@ def append_to_json_list_field(
             records = json.load(file)
 
         if not isinstance(records, list):
-            raise ValueError(  # noqa: TRY004
-                f"{filename} must contain a JSON list"
-            )
+            raise ValueError(f"{filename} must contain a JSON list")  # noqa: TRY004
 
         for record in records:
             if isinstance(record, dict) and record.get(key) == value:

@@ -87,8 +87,7 @@ EVALUATION_CASES = [
         "name": "Warranty exclusions",
         "query": "What is excluded from the product warranty?",
         "ground_truth": (
-            "The warranty excludes limescale build-up, damage "
-            "caused by drops, and commercial use."
+            "The warranty excludes limescale build-up, damage caused by drops, and commercial use."
         ),
     },
     {
@@ -124,6 +123,7 @@ EVALUATION_CASES = [
 # GENERATE EVALUATION DATA
 # =========================================================
 
+
 def run_case(case):
     """Run one question through the same pipeline customers use."""
 
@@ -131,14 +131,10 @@ def run_case(case):
     answer = result["answer"]
 
     if not result["verified"]:
-        raise RuntimeError(
-            f"Citation check failed for: {case['name']}"
-        )
+        raise RuntimeError(f"Citation check failed for: {case['name']}")
 
     if "of purchase" in answer.lower():
-        raise RuntimeError(
-            f"Wrong deadline start in {case['name']}: {answer}"
-        )
+        raise RuntimeError(f"Wrong deadline start in {case['name']}: {answer}")
 
     return {
         "name": case["name"],
@@ -155,13 +151,8 @@ def generate_evaluation_data():
     Generate answers using the actual ResolveDesk pipeline.
     """
 
-    with ThreadPoolExecutor(
-        max_workers=MAX_PARALLEL
-    ) as pool:
-
-        evaluation_data = list(
-            pool.map(run_case, EVALUATION_CASES)
-        )
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        evaluation_data = list(pool.map(run_case, EVALUATION_CASES))
 
     for sample in evaluation_data:
         print("\n" + "=" * 60)
@@ -176,6 +167,7 @@ def generate_evaluation_data():
 # =========================================================
 # RUN RAGAS METRICS
 # =========================================================
+
 
 async def run_ragas_metrics(evaluation_data):
     """
@@ -196,9 +188,7 @@ async def run_ragas_metrics(evaluation_data):
     api_key = os.getenv("OPENAI_API_KEY")
 
     if not api_key:
-        raise RuntimeError(
-            "OPENAI_API_KEY is missing. Check your .env file."
-        )
+        raise RuntimeError("OPENAI_API_KEY is missing. Check your .env file.")
 
     client = AsyncOpenAI(api_key=api_key)
 
@@ -277,9 +267,7 @@ async def run_ragas_metrics(evaluation_data):
                 "context_recall": recall.value,
             }
 
-        return await asyncio.gather(
-            *(score(sample) for sample in evaluation_data)
-        )
+        return await asyncio.gather(*(score(sample) for sample in evaluation_data))
 
     finally:
         await client.close()
@@ -289,13 +277,13 @@ async def run_ragas_metrics(evaluation_data):
 # REPORT RESULTS
 # =========================================================
 
+
 def calculate_average(results, metric_name):
 
     scores = [
         result[metric_name]
         for result in results
-        if result[metric_name] is not None
-        and math.isfinite(result[metric_name])
+        if result[metric_name] is not None and math.isfinite(result[metric_name])
     ]
 
     if not scores:
@@ -318,9 +306,7 @@ def evaluate_answer_quality():
     print(f"Evaluation samples: {len(evaluation_data)}")
 
     # Step 2: Run RAGAS metrics.
-    results = asyncio.run(
-        run_ragas_metrics(evaluation_data)
-    )
+    results = asyncio.run(run_ragas_metrics(evaluation_data))
 
     # Step 3: Calculate average scores.
     faithfulness_score = calculate_average(
@@ -389,11 +375,7 @@ def evaluate_answer_quality():
     all_passed = True
 
     for metric_name, score, target in checks:
-
-        passed = (
-            math.isfinite(score)
-            and score >= target
-        )
+        passed = math.isfinite(score) and score >= target
 
         if not passed:
             all_passed = False
@@ -401,15 +383,9 @@ def evaluate_answer_quality():
         status = "PASS" if passed else "FAIL"
 
         if math.isfinite(score):
-            print(
-                f"{metric_name}: {score:.4f} "
-                f"(Target: {target:.2f}) - {status}"
-            )
+            print(f"{metric_name}: {score:.4f} (Target: {target:.2f}) - {status}")
         else:
-            print(
-                f"{metric_name}: N/A "
-                f"(Target: {target:.2f}) - FAIL"
-            )
+            print(f"{metric_name}: N/A (Target: {target:.2f}) - FAIL")
 
     print("\n" + "=" * 60)
 

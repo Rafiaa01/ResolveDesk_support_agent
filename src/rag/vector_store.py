@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 from pathlib import Path
@@ -33,18 +32,13 @@ CHUNKING_VERSION = "heading-split-v1"
 def calculate_hash(content: str) -> str:
     """Generate a SHA-256 hash for document content."""
 
-    return hashlib.sha256(
-        content.encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
 def calculate_document_hashes(documents) -> dict:
     """Calculate hashes for all loaded documents."""
 
-    return {
-        document.source: calculate_hash(document.content)
-        for document in documents
-    }
+    return {document.source: calculate_hash(document.content) for document in documents}
 
 
 def create_metadata(chunks) -> list[dict]:
@@ -53,17 +47,17 @@ def create_metadata(chunks) -> list[dict]:
     metadata = []
 
     for chunk in chunks:
-        metadata.append({
-            "source": chunk.source,
-            "heading": chunk.heading,
-            "content": chunk.content,
-            "status": chunk.status,
-            "effective_from": (
-                chunk.effective_from.isoformat()
-                if chunk.effective_from
-                else None
-            ),
-        })
+        metadata.append(
+            {
+                "source": chunk.source,
+                "heading": chunk.heading,
+                "content": chunk.content,
+                "status": chunk.status,
+                "effective_from": (
+                    chunk.effective_from.isoformat() if chunk.effective_from else None
+                ),
+            }
+        )
 
     return metadata
 
@@ -181,15 +175,16 @@ def build_vector_store():
 
     # Check indexing configuration
     config_changed = (
-        saved_hashes.get("_embedding_model") != EMBEDDING_MODEL
-        or saved_hashes.get("_chunking_version") != CHUNKING_VERSION
-    ) if saved_data is not None else True
+        (
+            saved_hashes.get("_embedding_model") != EMBEDDING_MODEL
+            or saved_hashes.get("_chunking_version") != CHUNKING_VERSION
+        )
+        if saved_data is not None
+        else True
+    )
 
     if config_changed:
-        logger.info(
-            "Embedding model or chunking configuration changed. "
-            "Full reindexing required."
-        )
+        logger.info("Embedding model or chunking configuration changed. Full reindexing required.")
 
         old_hashes = {}
         old_metadata = []
@@ -200,15 +195,11 @@ def build_vector_store():
 
     # Exclude configuration keys from document comparisons
     previous_document_hashes = {
-        key: value
-        for key, value in old_hashes.items()
-        if not key.startswith("_")
+        key: value for key, value in old_hashes.items() if not key.startswith("_")
     }
 
     added_documents = [
-        document
-        for document in documents
-        if document.source not in previous_document_hashes
+        document for document in documents if document.source not in previous_document_hashes
     ]
 
     modified_documents = [
@@ -216,28 +207,23 @@ def build_vector_store():
         for document in documents
         if (
             document.source in previous_document_hashes
-            and previous_document_hashes[document.source]
-            != current_hashes[document.source]
+            and previous_document_hashes[document.source] != current_hashes[document.source]
         )
     ]
 
-    deleted_documents = (
-        set(previous_document_hashes) - set(current_hashes)
-    )
+    deleted_documents = set(previous_document_hashes) - set(current_hashes)
 
     unchanged_documents = [
         document
         for document in documents
         if (
             document.source in previous_document_hashes
-            and previous_document_hashes[document.source]
-            == current_hashes[document.source]
+            and previous_document_hashes[document.source] == current_hashes[document.source]
         )
     ]
 
     logger.info(
-        "Document changes | Added: %d | Modified: %d | "
-        "Deleted: %d | Unchanged: %d",
+        "Document changes | Added: %d | Modified: %d | Deleted: %d | Unchanged: %d",
         len(added_documents),
         len(modified_documents),
         len(deleted_documents),
@@ -255,18 +241,14 @@ def build_vector_store():
         index = saved_data[0]
 
         logger.info(
-            "No knowledge-base changes detected. "
-            "Using existing FAISS index | Chunks: %d",
+            "No knowledge-base changes detected. Using existing FAISS index | Chunks: %d",
             index.ntotal,
         )
 
         return index
 
     # 5. Keep embeddings belonging to unchanged documents
-    unchanged_sources = {
-        document.source
-        for document in unchanged_documents
-    }
+    unchanged_sources = {document.source for document in unchanged_documents}
 
     kept_metadata = []
     kept_embeddings = []
@@ -328,9 +310,7 @@ def build_vector_store():
     # 7. Combine unchanged and new vectors
     all_metadata = kept_metadata + new_metadata
 
-    all_embeddings = np.vstack(
-        [kept_embeddings, new_embeddings]
-    ).astype(np.float32)
+    all_embeddings = np.vstack([kept_embeddings, new_embeddings]).astype(np.float32)
 
     if len(all_metadata) == 0:
         raise ValueError("No chunks available for indexing.")
@@ -358,8 +338,7 @@ def build_vector_store():
     )
 
     logger.info(
-        "Vector store updated | Documents: %d | Chunks: %d | "
-        "New embeddings: %d",
+        "Vector store updated | Documents: %d | Chunks: %d | New embeddings: %d",
         len(documents),
         index.ntotal,
         len(new_embeddings),

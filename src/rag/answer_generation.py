@@ -12,9 +12,7 @@ logger = get_logger("rag.answer_generation")
 SAFETY_TERMS = re.compile(r"smok|spark|burn|shock", re.IGNORECASE)
 
 
-compose_agent = Agent(
-    name="Compose", instructions=ANSWER_GENERATION_SYSTEM_PROMPT
-)
+compose_agent = Agent(name="Compose", instructions=ANSWER_GENERATION_SYSTEM_PROMPT)
 
 
 def generate_answer(
@@ -64,20 +62,12 @@ def generate_answer(
 
     # Safety replies must carry their citation, even if the model leaves it out.
     safety_citation = next(
-        (
-            c["citation"]
-            for c in citations
-            if c["source"] == "safety_policy.md"
-        ),
+        (c["citation"] for c in citations if c["source"] == "safety_policy.md"),
         None,
     )
 
-    if (
-    safety_citation
-    and safety_citation not in answer
-    and SAFETY_TERMS.search(query)
-):
-      answer = f"{answer} {safety_citation}"
+    if safety_citation and safety_citation not in answer and SAFETY_TERMS.search(query):
+        answer = f"{answer} {safety_citation}"
 
     logger.info(
         "Answer generation completed | Evidence chunks: %s",

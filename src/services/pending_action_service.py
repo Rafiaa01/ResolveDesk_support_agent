@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -57,10 +56,7 @@ def confirm_customer_action(
     if not isinstance(action_id, str) or not action_id.strip():
         return {"status": "INVALID_ACTION_ID"}
 
-    if (
-        not isinstance(authenticated_customer_id, str)
-        or not authenticated_customer_id.strip()
-    ):
+    if not isinstance(authenticated_customer_id, str) or not authenticated_customer_id.strip():
         return {"status": "UNAUTHORIZED"}
 
     action = get_pending_action(action_id)
@@ -90,10 +86,7 @@ def cancel_customer_action(
     if not isinstance(action_id, str) or not action_id.strip():
         return {"status": "INVALID_ACTION_ID"}
 
-    if (
-        not isinstance(authenticated_customer_id, str)
-        or not authenticated_customer_id.strip()
-    ):
+    if not isinstance(authenticated_customer_id, str) or not authenticated_customer_id.strip():
         return {"status": "UNAUTHORIZED"}
 
     action = get_pending_action(action_id)

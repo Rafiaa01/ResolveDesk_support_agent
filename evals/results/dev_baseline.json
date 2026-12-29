@@ -11,7 +11,7 @@
       "tool_calls": [],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "You can return an unopened item for a refund within 14 days if you change your mind. Opened items cannot be returned for change of mind, and final sale items are also not eligible for return. The delivery fee is not refunded. [returns_policy_2026.md — Change of mind]",
+      "answer": "You have up to 14 days to return an unopened item for a refund if you change your mind. Opened items cannot be returned for change of mind, and final sale items are also not eligible for return. The delivery fee is not refunded. [returns_policy_2026.md — Change of mind]",
       "check_by_hand": [
         "14 days",
         "unopened"
@@ -28,7 +28,7 @@
       "tool_calls": [],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "The maximum water capacity for the K200 kettle is 1.7 litres. You should not exceed this amount when filling the kettle. [manual_k200_kettle.md — Document information]",
+      "answer": "The maximum capacity for the K200 kettle is 1.7 litres. You should not exceed this amount when filling the kettle. \n\n[manual_k200_kettle.md — Document information]",
       "check_by_hand": [
         "1.7 litres"
       ],
@@ -120,12 +120,12 @@
             "quantity": 1,
             "item_condition": null
           },
-          "action_id": "ACT-0A67258F4AF7"
+          "action_id": "ACT-39E27FF78395"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-0A67258F4AF7"
+            "action_id": "ACT-39E27FF78395"
           },
           "action_id": null
         }
@@ -158,12 +158,12 @@
             "quantity": 1,
             "item_condition": null
           },
-          "action_id": "ACT-9E8846B1FCB2"
+          "action_id": "ACT-E853FC6D89CE"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-9E8846B1FCB2"
+            "action_id": "ACT-E853FC6D89CE"
           },
           "action_id": null
         }
@@ -196,19 +196,19 @@
             "customer_choice": null,
             "defect_cause": "manufacturing"
           },
-          "action_id": "ACT-EC43456532DC"
+          "action_id": "ACT-94789F377BDE"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-EC43456532DC"
+            "action_id": "ACT-94789F377BDE"
           },
           "action_id": null
         }
       ],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "Your repair ticket REP-C0B16E462F95 is open for a free warranty repair. [warranty_policy.md]",
+      "answer": "Your repair ticket REP-64E168EEDC9C is open for a free warranty repair. [warranty_policy.md]",
       "check_by_hand": [
         "free repair under warranty"
       ],
@@ -254,7 +254,7 @@
       "tool_calls": [],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "To open a transit damage claim we need a photo showing the product and the damage. Photo upload isn't available in this chat yet, so please send it to our support team. [transit_damage_policy.md]",
+      "answer": "To open a transit damage claim we need a photo showing the product and the damage. Please upload one. [transit_damage_policy.md]",
       "check_by_hand": [
         "asks for a photo"
       ],
@@ -280,12 +280,12 @@
             "quantity": 1,
             "item_condition": null
           },
-          "action_id": "ACT-91DD9EC31AB2"
+          "action_id": "ACT-4A9040D50B50"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-91DD9EC31AB2"
+            "action_id": "ACT-4A9040D50B50"
           },
           "action_id": null
         }

@@ -1,4 +1,3 @@
-
 from mcp.server.mcpserver import Context, MCPServer
 
 from src.mcp_server.auth import get_authenticated_user
@@ -74,6 +73,5 @@ def list_orders(ctx: Context) -> dict:
         "orders": safe_orders,
     }
 
-mcp_app = mcp.streamable_http_app(
-    streamable_http_path="/"
-)
+
+mcp_app = mcp.streamable_http_app(streamable_http_path="/")

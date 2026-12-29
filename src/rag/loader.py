@@ -6,6 +6,7 @@ from src.core.log_config import configure_logging, get_logger
 
 logger = get_logger("rag.loader")
 
+
 @dataclass
 class Document:
     source: str
@@ -14,6 +15,7 @@ class Document:
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_KB_DIR = PROJECT_ROOT / "kb"
+
 
 def load_documents(kb_dir: Path = DEFAULT_KB_DIR) -> list[Document]:
     """
@@ -46,7 +48,6 @@ def load_documents(kb_dir: Path = DEFAULT_KB_DIR) -> list[Document]:
         elapsed_time * 1000,
     )
     return documents
-    
 
 
 if __name__ == "__main__":

@@ -1,4 +1,3 @@
-
 import calendar
 from dataclasses import dataclass
 from datetime import date
@@ -188,7 +187,6 @@ def evaluate_claim(
 
     # Step 2: Change-of-mind return policy.
     if claim_type == ClaimType.CHANGE_OF_MIND:
-
         if order.get("final_sale", False):
             return PolicyDecision(
                 eligible=False,
@@ -214,10 +212,7 @@ def evaluate_claim(
                 requires_customer_choice=True,
             )
 
-        if (
-            not isinstance(item_condition, str)
-            or item_condition.strip().lower() != "unopened"
-        ):
+        if not isinstance(item_condition, str) or item_condition.strip().lower() != "unopened":
             return PolicyDecision(
                 eligible=False,
                 remedy=Remedy.NOT_ELIGIBLE,
@@ -235,7 +230,6 @@ def evaluate_claim(
 
     # Step 3: Manufacturing defect policy.
     if claim_type == ClaimType.DEFECT:
-
         # After 30 days, check warranty eligibility.
         if elapsed_days > DEFECT_WINDOW_DAYS:
             return evaluate_warranty(
@@ -297,7 +291,6 @@ def evaluate_claim(
 
     # Step 5: Transit damage policy.
     if claim_type == ClaimType.TRANSIT_DAMAGE:
-
         # Claims reported after 7 days require human review.
         if elapsed_days > TRANSIT_DAMAGE_WINDOW_DAYS:
             return PolicyDecision(

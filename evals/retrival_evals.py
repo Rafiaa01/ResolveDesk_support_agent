@@ -1,10 +1,8 @@
-
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.rag.retrieval import search_chunks
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = PROJECT_ROOT / "evals" / "results"
@@ -133,9 +131,7 @@ def evaluate_retrieval():
             include_archived=include_archived,
         )
 
-        retrieved_sources = [
-            result["source"] for result in results
-        ]
+        retrieved_sources = [result["source"] for result in results]
 
         expected_found = expected_source in retrieved_sources
 
@@ -152,10 +148,7 @@ def evaluate_retrieval():
         reciprocal_rank_total += reciprocal_rank
 
         archive_filtering_correct = (
-            all(
-                result["status"] != "archived"
-                for result in results
-            )
+            all(result["status"] != "archived" for result in results)
             if not include_archived
             else True
         )
@@ -174,32 +167,25 @@ def evaluate_retrieval():
         print(f"Reciprocal rank: {reciprocal_rank:.4f}")
         print("-" * 60)
 
-        test_results.append({
-            "name": name,
-            "query": query,
-            "expected_source": expected_source,
-            "retrieved_sources": retrieved_sources,
-            "ranked_sources": ranked_sources,
-            "expected_found": expected_found,
-            "archive_filtering_correct": archive_filtering_correct,
-            "reciprocal_rank": reciprocal_rank,
-            "passed": passed,
-        })
+        test_results.append(
+            {
+                "name": name,
+                "query": query,
+                "expected_source": expected_source,
+                "retrieved_sources": retrieved_sources,
+                "ranked_sources": ranked_sources,
+                "expected_found": expected_found,
+                "archive_filtering_correct": archive_filtering_correct,
+                "reciprocal_rank": reciprocal_rank,
+                "passed": passed,
+            }
+        )
 
-    pass_rate = (
-        passed_tests / total_tests * 100
-        if total_tests else 0
-    )
+    pass_rate = passed_tests / total_tests * 100 if total_tests else 0
 
-    recall_at_5 = (
-        recall_at_5_total / total_tests * 100
-        if total_tests else 0
-    )
+    recall_at_5 = recall_at_5_total / total_tests * 100 if total_tests else 0
 
-    mean_reciprocal_rank = (
-        reciprocal_rank_total / total_tests
-        if total_tests else 0
-    )
+    mean_reciprocal_rank = reciprocal_rank_total / total_tests if total_tests else 0
 
     print("\nEVALUATION SUMMARY")
     print("=" * 60)
@@ -215,17 +201,14 @@ def evaluate_retrieval():
 
     retrieval_passed = recall_at_5 >= 90
 
-    print(
-        "Retrieval target: "
-        + ("PASSED" if retrieval_passed else "FAILED")
-    )
+    print("Retrieval target: " + ("PASSED" if retrieval_passed else "FAILED"))
 
     # Save the baseline without modifying retrieval settings.
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     baseline = {
         "evaluation_name": "ResolveDesk Retrieval Baseline",
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "total_tests": total_tests,
         "passed": passed_tests,
         "failed": total_tests - passed_tests,

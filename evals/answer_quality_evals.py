@@ -1,4 +1,3 @@
-
 import asyncio
 import math
 import os
@@ -96,8 +95,7 @@ EVALUATION_CASES = [
         "name": "Warranty exclusions",
         "query": "What is excluded from the product warranty?",
         "ground_truth": (
-            "The warranty excludes limescale build-up, damage "
-            "caused by drops, and commercial use."
+            "The warranty excludes limescale build-up, damage caused by drops, and commercial use."
         ),
     },
     {
@@ -133,6 +131,7 @@ EVALUATION_CASES = [
 # GENERATE EVALUATION DATA
 # =========================================================
 
+
 def run_case(case):
     """
     Run the actual ResolveDesk RAG pipeline.
@@ -154,9 +153,7 @@ def run_case(case):
     )
 
     if not retrieved_results:
-        raise RuntimeError(
-            f"No retrieval results for: {case['name']}"
-        )
+        raise RuntimeError(f"No retrieval results for: {case['name']}")
 
     # Step 2: Select supporting evidence.
     supporting_results = select_supporting_chunks(
@@ -165,9 +162,7 @@ def run_case(case):
     )
 
     if not supporting_results:
-        raise RuntimeError(
-            f"No supporting evidence selected for: {case['name']}"
-        )
+        raise RuntimeError(f"No supporting evidence selected for: {case['name']}")
 
     # Step 3: Generate citations.
     citations = format_citations(supporting_results)
@@ -179,9 +174,7 @@ def run_case(case):
     )
 
     if not citations_valid:
-        raise RuntimeError(
-            f"Citation validation failed for: {case['name']}"
-        )
+        raise RuntimeError(f"Citation validation failed for: {case['name']}")
 
     # Step 5: Generate answer using selected evidence only.
     answer = generate_answer(
@@ -191,14 +184,11 @@ def run_case(case):
     )
 
     if not answer or not answer.strip():
-        raise RuntimeError(
-            f"Empty answer generated for: {case['name']}"
-        )
+        raise RuntimeError(f"Empty answer generated for: {case['name']}")
 
     # TEMPORARY DEBUGGING:
     # Inspect exact evidence used for the refund delivery fee answer.
     if case["name"] == "Refund delivery fee":
-
         print("\n" + "=" * 60)
         print("REFUND DELIVERY FEE DEBUG")
         print("=" * 60)
@@ -227,7 +217,6 @@ def run_case(case):
 
     # TEMPORARY CITATION DEBUGGING
     if not answer_citations_valid:
-
         print("\n" + "=" * 60)
         print("CITATION VALIDATION DEBUG")
         print("=" * 60)
@@ -255,35 +244,20 @@ def run_case(case):
         print("\nSelected supporting evidence:")
 
         for result in supporting_results:
-            print(
-                f"Source: {result['source']} | "
-                f"Heading: {result['heading']}"
-            )
+            print(f"Source: {result['source']} | Heading: {result['heading']}")
 
         print("=" * 60)
 
-        raise RuntimeError(
-            f"Final answer citation validation failed for: "
-            f"{case['name']}"
-        )
+        raise RuntimeError(f"Final answer citation validation failed for: {case['name']}")
 
     return {
         "name": case["name"],
         "question": query,
         "answer": answer,
-
         # Evidence actually passed to answer generation.
-        "supporting_contexts": [
-            result["content"]
-            for result in supporting_results
-        ],
-
+        "supporting_contexts": [result["content"] for result in supporting_results],
         # Original retrieval results.
-        "retrieved_contexts": [
-            result["content"]
-            for result in retrieved_results
-        ],
-
+        "retrieved_contexts": [result["content"] for result in retrieved_results],
         "reference": case["ground_truth"],
     }
 
@@ -293,13 +267,8 @@ def generate_evaluation_data():
     Generate answers using the actual ResolveDesk pipeline.
     """
 
-    with ThreadPoolExecutor(
-        max_workers=MAX_PARALLEL
-    ) as pool:
-
-        evaluation_data = list(
-            pool.map(run_case, EVALUATION_CASES)
-        )
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        evaluation_data = list(pool.map(run_case, EVALUATION_CASES))
 
     for sample in evaluation_data:
         print("\n" + "=" * 60)
@@ -314,6 +283,7 @@ def generate_evaluation_data():
 # =========================================================
 # RUN RAGAS METRICS
 # =========================================================
+
 
 async def run_ragas_metrics(evaluation_data):
     """
@@ -334,9 +304,7 @@ async def run_ragas_metrics(evaluation_data):
     api_key = os.getenv("OPENAI_API_KEY")
 
     if not api_key:
-        raise RuntimeError(
-            "OPENAI_API_KEY is missing. Check your .env file."
-        )
+        raise RuntimeError("OPENAI_API_KEY is missing. Check your .env file.")
 
     client = AsyncOpenAI(api_key=api_key)
 
@@ -403,7 +371,6 @@ async def run_ragas_metrics(evaluation_data):
 
             # TEMPORARY FAITHFULNESS STATEMENT-LEVEL DEBUGGING
             if sample["name"] == "Refund delivery fee":
-
                 print("\n" + "=" * 60)
                 print("FAITHFULNESS STATEMENT-LEVEL DEBUG")
                 print("=" * 60)
@@ -415,9 +382,7 @@ async def run_ragas_metrics(evaluation_data):
                 )
 
                 # Step 2: Combine the actual supporting contexts.
-                combined_context = "\n".join(
-                    sample["supporting_contexts"]
-                )
+                combined_context = "\n".join(sample["supporting_contexts"])
 
                 # Step 3: Check every statement against the evidence.
                 verdicts = await faithfulness_metric._create_verdicts(
@@ -430,7 +395,6 @@ async def run_ragas_metrics(evaluation_data):
                     verdicts.statements,
                     start=1,
                 ):
-
                     print(f"\nStatement {index}:")
                     print(item.statement)
 
@@ -442,9 +406,7 @@ async def run_ragas_metrics(evaluation_data):
 
                 # Step 5: Recalculate the score.
                 print("\nRecalculated faithfulness score:")
-                print(
-                    faithfulness_metric._compute_score(verdicts)
-                )
+                print(faithfulness_metric._compute_score(verdicts))
 
                 print("\nOriginal faithfulness score:")
                 print(faithfulness.value)
@@ -465,9 +427,7 @@ async def run_ragas_metrics(evaluation_data):
                 "context_recall": recall.value,
             }
 
-        return await asyncio.gather(
-            *(score(sample) for sample in evaluation_data)
-        )
+        return await asyncio.gather(*(score(sample) for sample in evaluation_data))
 
     finally:
         await client.close()
@@ -477,13 +437,13 @@ async def run_ragas_metrics(evaluation_data):
 # REPORT RESULTS
 # =========================================================
 
+
 def calculate_average(results, metric_name):
 
     scores = [
         result[metric_name]
         for result in results
-        if result[metric_name] is not None
-        and math.isfinite(result[metric_name])
+        if result[metric_name] is not None and math.isfinite(result[metric_name])
     ]
 
     if not scores:
@@ -506,9 +466,7 @@ def evaluate_answer_quality():
     print(f"Evaluation samples: {len(evaluation_data)}")
 
     # Step 2: Run RAGAS metrics.
-    results = asyncio.run(
-        run_ragas_metrics(evaluation_data)
-    )
+    results = asyncio.run(run_ragas_metrics(evaluation_data))
 
     # Step 3: Calculate average scores.
     faithfulness_score = calculate_average(
@@ -577,11 +535,7 @@ def evaluate_answer_quality():
     all_passed = True
 
     for metric_name, score, target in checks:
-
-        passed = (
-            math.isfinite(score)
-            and score >= target
-        )
+        passed = math.isfinite(score) and score >= target
 
         if not passed:
             all_passed = False
@@ -589,15 +543,9 @@ def evaluate_answer_quality():
         status = "PASS" if passed else "FAIL"
 
         if math.isfinite(score):
-            print(
-                f"{metric_name}: {score:.4f} "
-                f"(Target: {target:.2f}) - {status}"
-            )
+            print(f"{metric_name}: {score:.4f} (Target: {target:.2f}) - {status}")
         else:
-            print(
-                f"{metric_name}: N/A "
-                f"(Target: {target:.2f}) - FAIL"
-            )
+            print(f"{metric_name}: N/A (Target: {target:.2f}) - FAIL")
 
     print("\n" + "=" * 60)
 

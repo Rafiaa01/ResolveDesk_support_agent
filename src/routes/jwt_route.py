@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
@@ -32,10 +31,7 @@ def login(request: LoginRequest):
     users = read_json("users.json", default=[])
 
     user = next(
-        (
-            item for item in users
-            if item["user_id"] == request.username
-        ),
+        (item for item in users if item["user_id"] == request.username),
         None,
     )
 

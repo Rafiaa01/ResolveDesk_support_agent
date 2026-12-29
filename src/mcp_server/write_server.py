@@ -188,6 +188,7 @@ def cancel_action(
     )
 
 
+# Manager actions for approving or rejecting refunds. Only managers can approve or reject refunds, and they must provide a valid refund ID.
 @mcp.tool()
 def approve_refund_action(
     refund_id: str,
@@ -204,9 +205,9 @@ def approve_refund_action(
         return {"status": "INVALID_REFUND_ID"}
 
     return approve_refund(
-    refund_id,
-    manager_id=user["sub"],
-)
+        refund_id,
+        manager_id=user["sub"],
+    )
 
 
 @mcp.tool()
@@ -225,9 +226,9 @@ def reject_refund_action(
         return {"status": "INVALID_REFUND_ID"}
 
     return reject_refund(
-    refund_id,
-    manager_id=user["sub"],
-)
+        refund_id,
+        manager_id=user["sub"],
+    )
 
 
 mcp_app = mcp.streamable_http_app(streamable_http_path="/")

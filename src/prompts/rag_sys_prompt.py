@@ -1,4 +1,3 @@
-
 old_PROMPT = """
 You are a customer support assistant for Kettle & Coil.
 

@@ -68,6 +68,7 @@ def create_session(customer_id: str) -> dict:
 
     return session
 
+
 def get_session_by_id(session_id: str) -> dict | None:
     """Find a chat session by its ID."""
 

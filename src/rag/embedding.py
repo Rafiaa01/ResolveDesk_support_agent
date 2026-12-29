@@ -1,4 +1,3 @@
-
 import time
 
 from dotenv import load_dotenv
@@ -26,7 +25,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     client = get_openai_client()
 
     for start in range(0, len(texts), BATCH_SIZE):
-        batch = texts[start:start + BATCH_SIZE]
+        batch = texts[start : start + BATCH_SIZE]
 
         response = client.embeddings.create(
             model=EMBEDDING_MODEL,
@@ -38,9 +37,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
             key=lambda item: item.index,
         )
 
-        embeddings.extend(
-            item.embedding for item in batch_embeddings
-        )
+        embeddings.extend(item.embedding for item in batch_embeddings)
 
     return embeddings
 
@@ -50,10 +47,7 @@ def embed_chunks(chunks) -> list[list[float]]:
 
     start_time = time.perf_counter()
 
-    texts = [
-        f"{chunk.heading}\n{chunk.content}"
-        for chunk in chunks
-    ]
+    texts = [f"{chunk.heading}\n{chunk.content}" for chunk in chunks]
 
     embeddings = embed_texts(texts)
 
@@ -66,8 +60,9 @@ def embed_chunks(chunks) -> list[list[float]]:
     )
 
     return embeddings
+
+
 if __name__ == "__main__":
-    
     from src.core.log_config import configure_logging
 
     configure_logging()

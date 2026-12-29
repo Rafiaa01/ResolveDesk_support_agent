@@ -39,9 +39,7 @@ app = FastAPI(
 
 @app.get("/", tags=["Home"])
 def home():
-    return {
-        "message": "Welcome to ResolveDesk API"
-    }
+    return {"message": "Welcome to ResolveDesk API"}
 
 
 app.add_middleware(
@@ -58,7 +56,7 @@ app.include_router(auth_router)
 app.include_router(chat_router)
 app.include_router(session_router)
 app.include_router(manager_router)
-app.include_router(support_router)  
+app.include_router(support_router)
 
 
 app.mount("/mcp", read_mcp_app)

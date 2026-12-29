@@ -1,4 +1,3 @@
-
 import json
 import os
 
@@ -30,17 +29,14 @@ async def _call_mcp_tool(
     async with httpx2.AsyncClient(  # noqa: SIM117
         headers=headers,
     ) as http_client:
-
         async with streamable_http_client(
             url,
             http_client=http_client,
         ) as (read_stream, write_stream):
-
             async with ClientSession(
                 read_stream,
                 write_stream,
             ) as session:
-
                 await session.initialize()
 
                 result = await session.call_tool(

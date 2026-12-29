@@ -1,4 +1,3 @@
-
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -7,6 +6,7 @@ from src.core.log_config import get_logger
 from src.rag.loader import Document
 
 logger = get_logger("rag.retrieval")
+
 
 @dataclass
 class Chunk:
@@ -36,11 +36,7 @@ def extract_metadata(
         re.IGNORECASE,
     )
 
-    status = (
-        status_match.group(1).lower()
-        if status_match
-        else None
-    )
+    status = status_match.group(1).lower() if status_match else None
 
     effective_from = None
 

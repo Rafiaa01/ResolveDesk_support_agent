@@ -15,14 +15,14 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 from evals.score_tools import TARGET as TOOL_TARGET
 from evals.score_tools import expected_tools
 from src.mcp_server import write_server
 from src.rag import pipeline
 from src.services import session_service
 from src.store import json_store
+
+load_dotenv()
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "evals" / "dev_cases.jsonl"
@@ -66,9 +66,7 @@ def check_tools(case, calls):
 
         for key, value in wanted.items():
             if arguments.get(key) != value:
-                problems.append(
-                    f"{name}.{key} = {arguments.get(key)!r}, expected {value!r}"
-                )
+                problems.append(f"{name}.{key} = {arguments.get(key)!r}, expected {value!r}")
 
     return problems
 
@@ -180,23 +178,29 @@ def main():
             try:
                 runs.append(run_case(case))
             except Exception as error:  # noqa: BLE001
-                runs.append({"id": case["id"], "passed": False,
-                             "problems": [f"crashed: {error!r}"],
-                             "tool_problems": [f"crashed: {error!r}"]})
+                runs.append(
+                    {
+                        "id": case["id"],
+                        "passed": False,
+                        "problems": [f"crashed: {error!r}"],
+                        "tool_problems": [f"crashed: {error!r}"],
+                    }
+                )
 
         needed = args.runs // 2 + 1
         passed = sum(r["passed"] for r in runs) >= needed
         tools_passed = sum(not r["tool_problems"] for r in runs) >= needed
         shown = next((r for r in runs if r["passed"] == passed), runs[-1])
         tool_problems = sorted({p for r in runs for p in r["tool_problems"]})
-        report.append({
-            **shown,
-            "passed": passed,
-            "tools_passed": tools_passed,
-            "tool_problems": tool_problems,
-            "action_case": bool(expected_tools(case))
-            or any(r.get("tools") for r in runs),
-        })
+        report.append(
+            {
+                **shown,
+                "passed": passed,
+                "tools_passed": tools_passed,
+                "tool_problems": tool_problems,
+                "action_case": bool(expected_tools(case)) or any(r.get("tools") for r in runs),
+            }
+        )
         print(f"{case['id']}  {'PASS' if passed else 'FAIL'}  {'; '.join(shown['problems'])}")
         if tool_problems:
             print(f"{case['id']}  TOOLS  {'; '.join(tool_problems)}")
@@ -214,9 +218,7 @@ def main():
 
     # Own cases get their own file and do not overwrite the sample baseline.
     result_path = BASELINE.with_name(
-        BASELINE.name
-        if args.cases.name == CASES.name
-        else f"{args.cases.stem}_baseline.json"
+        BASELINE.name if args.cases.name == CASES.name else f"{args.cases.stem}_baseline.json"
     )
     result_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.write_text(

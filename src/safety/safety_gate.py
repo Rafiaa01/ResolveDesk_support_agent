@@ -1,4 +1,3 @@
-
 import re
 from dataclasses import dataclass
 
@@ -10,9 +9,6 @@ class SafetyResult:
     is_dangerous: bool
     matched_keyword: str | None = None
     category: str | None = None
-
-
-
 
 
 def normalize_text(text: str) -> str:

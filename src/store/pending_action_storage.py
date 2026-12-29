@@ -17,6 +17,7 @@ VALID_ACTION_STATUSES = {
     "cancelled",
 }
 
+
 def create_pending_action(action: dict) -> dict:
     """Create a pending action using an atomic JSON write."""
 
@@ -71,8 +72,7 @@ def create_pending_action(action: dict) -> dict:
             (
                 item
                 for item in data["actions"]
-                if isinstance(item, dict)
-                and item.get("action_id") == action["action_id"]
+                if isinstance(item, dict) and item.get("action_id") == action["action_id"]
             ),
             None,
         )

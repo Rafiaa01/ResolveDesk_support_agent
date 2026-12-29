@@ -8,6 +8,7 @@ VALID_INITIAL_STATUSES = {
     "open",
 }
 
+
 def create_repair_ticket(ticket: dict) -> dict:
     """Atomically create and persist a repair ticket."""
 
@@ -45,18 +46,15 @@ def create_repair_ticket(ticket: dict) -> dict:
         else:
             data = {"tickets": []}
 
-        if (
-            not isinstance(data, dict)
-            or not isinstance(data.get("tickets"), list)
-        ):
+        if not isinstance(data, dict) or not isinstance(data.get("tickets"), list):
             raise ValueError("Invalid repair_tickets.json structure")  # noqa: TRY004
 
         # Prevent duplicate requests.
         existing_request = next(
             (
-                item for item in data["tickets"]
-                if isinstance(item, dict)
-                and item.get("request_id") == ticket["request_id"]
+                item
+                for item in data["tickets"]
+                if isinstance(item, dict) and item.get("request_id") == ticket["request_id"]
             ),
             None,
         )
@@ -70,9 +68,9 @@ def create_repair_ticket(ticket: dict) -> dict:
         # Prevent duplicate ticket IDs.
         existing = next(
             (
-                item for item in data["tickets"]
-                if isinstance(item, dict)
-                and item.get("ticket_id") == ticket["ticket_id"]
+                item
+                for item in data["tickets"]
+                if isinstance(item, dict) and item.get("ticket_id") == ticket["ticket_id"]
             ),
             None,
         )
@@ -86,7 +84,8 @@ def create_repair_ticket(ticket: dict) -> dict:
         # At most one open ticket per order.
         open_ticket = next(
             (
-                item for item in data["tickets"]
+                item
+                for item in data["tickets"]
                 if isinstance(item, dict)
                 and item.get("order_id") == ticket["order_id"]
                 and item.get("status") == "open"

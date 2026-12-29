@@ -1,4 +1,3 @@
-
 from getpass import getpass
 
 from src.auth.jwt_auth import hash_password
@@ -21,12 +20,14 @@ for username, role, customer_id in accounts:
     if not password:
         raise ValueError(f"Password cannot be empty for {username}")
 
-    users.append({
-        "user_id": username,
-        "role": role,
-        "customer_id": customer_id,
-        "password_hash": hash_password(password),
-    })
+    users.append(
+        {
+            "user_id": username,
+            "role": role,
+            "customer_id": customer_id,
+            "password_hash": hash_password(password),
+        }
+    )
 
 write_json("users.json", users)
 

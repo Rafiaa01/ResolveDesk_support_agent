@@ -58,9 +58,7 @@ def load_vector_store():
         metadata = json.load(file)
 
     if index.ntotal != len(metadata):
-        raise ValueError(
-            "FAISS index and metadata have different numbers of entries."
-        )
+        raise ValueError("FAISS index and metadata have different numbers of entries.")
 
     return index, metadata
 
@@ -162,9 +160,7 @@ def select_supporting_chunks(
 
     # Reject invalid IDs instead of silently accepting them.
     if any(
-        type(chunk_id) is not int
-        or chunk_id < 0
-        or chunk_id >= len(results)
+        type(chunk_id) is not int or chunk_id < 0 or chunk_id >= len(results)
         for chunk_id in selected_ids
     ):
         raise ValueError("Evidence selector returned an invalid chunk ID.")
@@ -275,8 +271,7 @@ def validate_answer_citations(
     allowed = {
         citation["citation"]
         for citation in allowed_citations
-        if isinstance(citation, dict)
-        and isinstance(citation.get("citation"), str)
+        if isinstance(citation, dict) and isinstance(citation.get("citation"), str)
     }
 
     if not allowed:
@@ -296,7 +291,7 @@ def validate_answer_citations(
 
         # Remove the optional "Citation:" prefix.
         if citation.lower().startswith("citation:"):
-            citation = citation[len("citation:"):].strip()
+            citation = citation[len("citation:") :].strip()
 
         normalized_citation = f"[{citation}]"
 
@@ -341,9 +336,7 @@ def search_chunks(
 
     # Filter chunks according to archive settings.
     eligible_indices = [
-        i
-        for i, chunk in enumerate(metadata)
-        if include_archived or chunk["status"] != "archived"
+        i for i, chunk in enumerate(metadata) if include_archived or chunk["status"] != "archived"
     ]
 
     if not eligible_indices:
@@ -396,17 +389,14 @@ def search_chunks(
             index.ntotal,
         )
 
-        faiss_ranking = [
-            int(i)
-            for i in faiss_indices[0]
-            if int(i) in eligible_indices
-        ]
+        faiss_ranking = [int(i) for i in faiss_indices[0] if int(i) in eligible_indices]
 
         faiss_score_lookup = {
             int(chunk_index): float(score)
             for score, chunk_index in zip(
                 faiss_scores[0],
                 faiss_indices[0],
+                strict=False,
             )
             if chunk_index != -1
         }
@@ -422,10 +412,7 @@ def search_chunks(
     stage_start = time.perf_counter()
 
     corpus = [
-        tokenize(
-            f"{chunk['source']} {chunk['heading']} {chunk['content']}"
-        )
-        for chunk in metadata
+        tokenize(f"{chunk['source']} {chunk['heading']} {chunk['content']}") for chunk in metadata
     ]
 
     bm25 = BM25Okapi(corpus)
@@ -457,16 +444,10 @@ def search_chunks(
     fused_scores = {}
 
     for rank, chunk_index in enumerate(faiss_ranking, start=1):
-        fused_scores[chunk_index] = (
-            fused_scores.get(chunk_index, 0)
-            + 1 / (RRF_K + rank)
-        )
+        fused_scores[chunk_index] = fused_scores.get(chunk_index, 0) + 1 / (RRF_K + rank)
 
     for rank, chunk_index in enumerate(bm25_ranking, start=1):
-        fused_scores[chunk_index] = (
-            fused_scores.get(chunk_index, 0)
-            + 1 / (RRF_K + rank)
-        )
+        fused_scores[chunk_index] = fused_scores.get(chunk_index, 0) + 1 / (RRF_K + rank)
 
     ranked_indices = sorted(
         fused_scores,
@@ -510,6 +491,7 @@ def search_chunks(
     )
 
     return results
+
 
 if __name__ == "__main__":
     from src.core.log_config import configure_logging
@@ -586,8 +568,7 @@ if __name__ == "__main__":
 
     else:
         answer = (
-            "I couldn't verify the supporting citations. "
-            "Please refer this to our support team."
+            "I couldn't verify the supporting citations. Please refer this to our support team."
         )
 
     print("\nGenerated customer answer:")
@@ -602,14 +583,9 @@ if __name__ == "__main__":
             allowed_citations=citations,
         )
     else:
-        answer_citations_valid = not bool(
-            re.search(r"\[[^\[\]\n]+\]", answer)
-        )
+        answer_citations_valid = not bool(re.search(r"\[[^\[\]\n]+\]", answer))
 
-    print(
-        f"All answer citations valid: "
-        f"{answer_citations_valid}"
-    )
+    print(f"All answer citations valid: {answer_citations_valid}")
 
     # =========================================================
     # TEST 2: CITATION VALIDATOR SELF-TESTS
@@ -620,18 +596,12 @@ if __name__ == "__main__":
     print("=" * 60)
 
     valid_answer = (
-        "The K200 has a 12-month warranty. "
-        "[Citation: warranty_policy.md — Document information]"
+        "The K200 has a 12-month warranty. [Citation: warranty_policy.md — Document information]"
     )
 
-    fabricated_answer = (
-        "The K200 has a 12-month warranty. "
-        "[Citation: fake_policy.md — Warranty]"
-    )
+    fabricated_answer = "The K200 has a 12-month warranty. [Citation: fake_policy.md — Warranty]"
 
-    missing_answer = (
-        "The K200 has a 12-month warranty."
-    )
+    missing_answer = "The K200 has a 12-month warranty."
 
     # Test 1: Valid citation should be accepted
     valid_test = validate_answer_citations(
@@ -651,31 +621,25 @@ if __name__ == "__main__":
         allowed_citations=citations,
     )
 
-    print(
-        f"\nValid citation accepted: {valid_test}"
-    )
+    print(f"\nValid citation accepted: {valid_test}")
 
-    print(
-        f"Fabricated citation rejected: {fabricated_test}"
-    )
+    print(f"Fabricated citation rejected: {fabricated_test}")
 
-    print(
-        f"Missing citation rejected: {missing_test}"
-    )
+    print(f"Missing citation rejected: {missing_test}")
 
     # Step 7: Overall test result
     print("\n" + "=" * 60)
     print("OVERALL TEST RESULT")
     print("=" * 60)
 
-    all_tests_passed = all([
-        is_valid,
-        answer_citations_valid,
-        valid_test,
-        fabricated_test,
-        missing_test,
-    ])
-
-    print(
-        f"All tests passed: {all_tests_passed}"
+    all_tests_passed = all(
+        [
+            is_valid,
+            answer_citations_valid,
+            valid_test,
+            fabricated_test,
+            missing_test,
+        ]
     )
+
+    print(f"All tests passed: {all_tests_passed}")

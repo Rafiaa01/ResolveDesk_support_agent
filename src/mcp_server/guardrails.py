@@ -1,4 +1,3 @@
-
 import re
 
 ORDER_ID_PATTERN = re.compile(r"^O-\d{4}$")
@@ -46,41 +45,29 @@ VALID_REFUND_STATUSES = {
 # Input guardrails
 # -------------------------
 
+
 def validate_order_id(order_id: str) -> bool:
     """Validate the format of an order ID."""
 
-    return (
-        isinstance(order_id, str)
-        and ORDER_ID_PATTERN.fullmatch(order_id) is not None
-    )
+    return isinstance(order_id, str) and ORDER_ID_PATTERN.fullmatch(order_id) is not None
 
 
 def validate_refund_id(refund_id: str) -> bool:
     """Validate the format of a refund ID."""
 
-    return (
-        isinstance(refund_id, str)
-        and REFUND_ID_PATTERN.fullmatch(refund_id) is not None
-    )
+    return isinstance(refund_id, str) and REFUND_ID_PATTERN.fullmatch(refund_id) is not None
 
 
 def validate_quantity(quantity: int) -> bool:
     """Accept only positive integer quantities."""
 
-    return (
-        isinstance(quantity, int)
-        and not isinstance(quantity, bool)
-        and 1 <= quantity <= 100
-    )
+    return isinstance(quantity, int) and not isinstance(quantity, bool) and 1 <= quantity <= 100
 
 
 def validate_claim_type(claim_type: str) -> bool:
     """Accept only supported claim types."""
 
-    return (
-        isinstance(claim_type, str)
-        and claim_type in VALID_CLAIM_TYPES
-    )
+    return isinstance(claim_type, str) and claim_type in VALID_CLAIM_TYPES
 
 
 def validate_confirmation(confirmed: bool) -> bool:
@@ -93,17 +80,14 @@ def validate_confirmation(confirmed: bool) -> bool:
 # Order output guardrails
 # -------------------------
 
+
 def sanitize_order(order: dict) -> dict:
     """Return only approved order fields."""
 
     if not isinstance(order, dict):
         raise ValueError("Invalid order data")  # noqa: TRY004
 
-    return {
-        field: order[field]
-        for field in SAFE_ORDER_FIELDS
-        if field in order
-    }
+    return {field: order[field] for field in SAFE_ORDER_FIELDS if field in order}
 
 
 def sanitize_orders(orders: list) -> list:
@@ -112,15 +96,13 @@ def sanitize_orders(orders: list) -> list:
     if not isinstance(orders, list):
         raise ValueError("Invalid orders data")  # noqa: TRY004
 
-    return [
-        sanitize_order(order)
-        for order in orders
-    ]
+    return [sanitize_order(order) for order in orders]
 
 
 # -------------------------
 # Refund output guardrails
 # -------------------------
+
 
 def sanitize_refund(refund: dict) -> dict:
     """Return only approved refund fields."""
@@ -165,24 +147,20 @@ def sanitize_refund(refund: dict) -> dict:
         not isinstance(unit_ids, list)
         or len(unit_ids) != refund["quantity"]
         or not all(
-            isinstance(unit_id, str)
-            and unit_id.startswith(f"{refund['order_id']}-U")
+            isinstance(unit_id, str) and unit_id.startswith(f"{refund['order_id']}-U")
             for unit_id in unit_ids
         )
         or len(unit_ids) != len(set(unit_ids))
     ):
         raise ValueError("Invalid refund unit IDs")
 
-    return {
-        field: refund[field]
-        for field in SAFE_REFUND_FIELDS
-        if field in refund
-    }
+    return {field: refund[field] for field in SAFE_REFUND_FIELDS if field in refund}
 
 
 # -------------------------
 # Standard error response
 # -------------------------
+
 
 def error_response(status: str) -> dict:
     """Return a consistent structured error response."""

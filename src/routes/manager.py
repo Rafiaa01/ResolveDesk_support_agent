@@ -57,10 +57,7 @@ def get_all_refunds(
         },
     )
 
-    if (
-        not isinstance(data, dict)
-        or not isinstance(data.get("refunds"), list)
-    ):
+    if not isinstance(data, dict) or not isinstance(data.get("refunds"), list):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Invalid refund storage structure",
@@ -71,10 +68,7 @@ def get_all_refunds(
         for refund in data["refunds"]
         if (
             isinstance(refund, dict)
-            and (
-                refund_status is None
-                or refund.get("status") == refund_status
-            )
+            and (refund_status is None or refund.get("status") == refund_status)
         )
     ]
 
@@ -99,10 +93,7 @@ def get_pending_refunds(
         },
     )
 
-    if (
-        not isinstance(data, dict)
-        or not isinstance(data.get("refunds"), list)
-    ):
+    if not isinstance(data, dict) or not isinstance(data.get("refunds"), list):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Invalid refund storage structure",
@@ -121,10 +112,7 @@ def get_pending_refunds(
             "status": refund.get("status"),
         }
         for refund in data["refunds"]
-        if (
-            isinstance(refund, dict)
-            and refund.get("status") == "pending_approval"
-        )
+        if (isinstance(refund, dict) and refund.get("status") == "pending_approval")
     ]
 
     return {
@@ -148,9 +136,9 @@ def approve_pending_refund(
 
     try:
         result = approve_refund(
-    refund_id,
-    manager_id=manager["sub"],
-)
+            refund_id,
+            manager_id=manager["sub"],
+        )
     except ValueError as error:
         if str(error) == "Refund not found":
             raise HTTPException(
@@ -193,9 +181,9 @@ def reject_pending_refund(
 
     try:
         result = reject_refund(
-    refund_id,
-    manager_id=manager["sub"],
-)
+            refund_id,
+            manager_id=manager["sub"],
+        )
     except ValueError as error:
         if str(error) == "Refund not found":
             raise HTTPException(

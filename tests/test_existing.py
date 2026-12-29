@@ -1,4 +1,3 @@
-
 import pytest
 
 from src.safety.safety_gate import check_safety

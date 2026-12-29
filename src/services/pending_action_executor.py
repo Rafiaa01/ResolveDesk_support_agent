@@ -12,10 +12,7 @@ def execute_customer_action(
 ) -> dict:
     """Execute a customer-confirmed refund or repair action."""
 
-    if (
-        not isinstance(authenticated_customer_id, str)
-        or not authenticated_customer_id.strip()
-    ):
+    if not isinstance(authenticated_customer_id, str) or not authenticated_customer_id.strip():
         return {"status": "UNAUTHORIZED"}
 
     action = get_pending_action(action_id)
@@ -134,8 +131,7 @@ def execute_customer_action(
         return {
             "status": "UNIT_ALREADY_CLAIMED",
             "message": (
-                "This order unit already has an active claim. "
-                "No additional refund was created."
+                "This order unit already has an active claim. No additional refund was created."
             ),
             "result": result,
         }

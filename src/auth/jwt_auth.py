@@ -73,12 +73,12 @@ def decode_access_token(token: str) -> dict:
 
         return payload
 
-    except jwt.InvalidTokenError:
+    except jwt.InvalidTokenError as err:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired authentication token",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from err
 
 
 def get_current_user(

@@ -1,10 +1,10 @@
-
 from datetime import UTC, datetime
 from uuid import uuid4
 
 from src.policy.engine import ClaimType, Remedy, evaluate_claim
 from src.services.order_services import get_order
 from src.store.json_store import read_json
+from src.store.photo_store import has_verified_photo
 from src.store.refund_store import create_refund
 
 REFUND_APPROVAL_LIMIT_PKR = 15_000
@@ -24,9 +24,7 @@ def _format_refund_result(result: dict, fallback: dict | None = None) -> dict:
 
     return {
         **result,
-        "manager_approval_required": (
-            saved_refund.get("status") == "pending_approval"
-        ),
+        "manager_approval_required": (saved_refund.get("status") == "pending_approval"),
         "amount_pkr": saved_refund.get(
             "amount_pkr",
             fallback.get("amount_pkr"),
@@ -78,11 +76,7 @@ def request_refund(
     if not isinstance(customer_id, str) or not customer_id.strip():
         return {"status": "UNAUTHORIZED"}
 
-    if (
-        not isinstance(quantity, int)
-        or isinstance(quantity, bool)
-        or quantity <= 0
-    ):
+    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
         return {"status": "INVALID_QUANTITY"}
 
     try:
@@ -119,9 +113,9 @@ def request_refund(
 
     product = next(
         (
-            item for item in products
-            if isinstance(item, dict)
-            and item.get("sku") == order.get("sku")
+            item
+            for item in products
+            if isinstance(item, dict) and item.get("sku") == order.get("sku")
         ),
         None,
     )
@@ -131,11 +125,7 @@ def request_refund(
 
     unit_price = product.get("price_pkr")
 
-    if (
-        not isinstance(unit_price, int)
-        or isinstance(unit_price, bool)
-        or unit_price <= 0
-    ):
+    if not isinstance(unit_price, int) or isinstance(unit_price, bool) or unit_price <= 0:
         return {"status": "INVALID_PRODUCT_PRICE"}
 
     # 5. Evaluate the claim using deterministic policy rules.
@@ -145,7 +135,8 @@ def request_refund(
         claim_type=selected_claim_type,
         item_condition=item_condition,
         customer_choice=customer_choice,
-        photo_verified=photo_verified,
+        # Read from our own store, so a caller cannot just claim it.
+        photo_verified=photo_verified or has_verified_photo(customer_id, order_id),
         defect_cause=defect_cause,
     )
 
@@ -199,9 +190,9 @@ def request_refund(
     if existing_refund_id is not None:
         existing_refund = next(
             (
-                item for item in existing_refunds
-                if isinstance(item, dict)
-                and item.get("refund_id") == existing_refund_id
+                item
+                for item in existing_refunds
+                if isinstance(item, dict) and item.get("refund_id") == existing_refund_id
             ),
             None,
         )
@@ -256,10 +247,10 @@ def request_refund(
     cumulative_total = existing_total + amount_pkr
 
     if cumulative_total > REFUND_APPROVAL_LIMIT_PKR:
-            initial_status = "pending_approval"
+        initial_status = "pending_approval"
     else:
         initial_status = "paid"
-        
+
     # 11. Create refund record.
     refund_id = f"REF-{uuid4().hex[:12].upper()}"
 

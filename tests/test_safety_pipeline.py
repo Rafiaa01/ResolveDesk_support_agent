@@ -69,8 +69,7 @@ def test_safe_message_uses_rag():
         patch(
             "src.rag.pipeline.generate_answer",
             return_value=(
-                "K200 has a 12-month warranty. "
-                "[warranty_policy.md — Document information]"
+                "K200 has a 12-month warranty. [warranty_policy.md — Document information]"
             ),
         ) as mock_generate,
         patch(
