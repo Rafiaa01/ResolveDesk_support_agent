@@ -557,6 +557,13 @@ def answer_question(
                 access_token,
                 session_id,
             )
+        logger.info("Blur check | blurry: %s", photo_result.blurry)  # new
+
+        if photo_result.blurry:
+            return build_result(
+                "Your photo is blurry. Please upload a sharper one in good light.",
+                "clarify",
+            )
 
     # The latest customer message is already saved by chat.py.
     conversation_messages = session.get("messages", [])[:-1] if session else []

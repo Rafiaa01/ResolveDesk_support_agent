@@ -77,15 +77,6 @@ def _run_primary(agent: Agent, user: str):
     if FORCE_FALLBACK:
         raise LLMUnavailableError("FORCE_FALLBACK is on")
 
-    # Temporary debug line: remove it once the key problem is solved.
-    key = os.getenv("OPENAI_API_KEY") or ""
-    logger.warning(
-        "DEBUG PID=%s | file=%s | OpenAI key ends with: %s",
-        os.getpid(),
-        __file__,
-        key[-4:] if key else "NO KEY",
-    )
-
     output = _run(
         agent.clone(
             model=get_primary_model(),

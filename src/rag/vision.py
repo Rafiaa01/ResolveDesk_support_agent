@@ -5,10 +5,12 @@ what happens next, so text inside a photo cannot reach the pipeline.
 """
 
 import base64
+import io
 from dataclasses import dataclass
 from typing import Literal
 
 from agents import Agent
+from PIL import Image, ImageFilter, ImageOps, ImageStat
 from pydantic import BaseModel, field_validator
 
 from src.core.log_config import get_logger
@@ -18,6 +20,7 @@ logger = get_logger("rag.vision")
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MIN_CONFIDENCE = 0.7
+MIN_SHARPNESS = 30
 
 Product = Literal["K200", "B500", "C700", "T100", "other", "unclear"]
 Damage = Literal["cracked", "dented", "broken_part", "burnt", "none", "unclear"]
@@ -60,6 +63,7 @@ class PhotoResult:
     summary: str
     has_hazard: bool
     needs_clarification: bool
+    blurry: bool = False
 
 
 vision_agent = Agent(name="Vision", instructions=INSTRUCTIONS, output_type=PhotoReport)
@@ -95,6 +99,25 @@ def check_photo(image: bytes) -> None:
     _image_type(image)
 
 
+def is_blurry(data: bytes) -> bool:
+    """Measure edge detail; a blurry photo has very little."""
+    try:
+        picture = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("L")
+    except OSError:
+        return False  # unreadable here, so leave the judgement to the model
+
+    picture.thumbnail((512, 512))
+    width, height = picture.size
+    picture = picture.crop((width // 20, height // 20, width - width // 20, height - height // 20))
+    picture = picture.filter(ImageFilter.MedianFilter(3))  # ignore grain
+    kernel = ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=1, offset=128)
+    edges = picture.filter(kernel)
+    inner = edges.crop((1, 1, edges.width - 1, edges.height - 1))
+    sharpness = ImageStat.Stat(inner).var[0]
+    logger.info("Photo sharpness: %.1f (minimum %d)", sharpness, MIN_SHARPNESS)
+    return sharpness < MIN_SHARPNESS
+
+
 def analyse_photo(image: bytes) -> PhotoResult:
     """Return the observations for one photo."""
     check_photo(image)
@@ -109,16 +132,19 @@ def analyse_photo(image: bytes) -> PhotoResult:
 
     # Validate again because the Gemini fallback returns unchecked JSON.
     report = PhotoReport.model_validate(run_agent(vision_agent, message))
+    blurry = is_blurry(image)
 
     result = PhotoResult(
         report=report,
         summary=_summary(report),
         has_hazard=bool(report.hazards),
         needs_clarification=(
-            report.confidence < MIN_CONFIDENCE
+            blurry
+            or report.confidence < MIN_CONFIDENCE
             or report.product in ("other", "unclear")
             or report.damage in ("none", "unclear")
         ),
+        blurry=blurry,
     )
 
     logger.info(
