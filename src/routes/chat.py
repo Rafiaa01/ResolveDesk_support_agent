@@ -2,7 +2,7 @@ import time
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from src.auth.jwt_auth import get_current_user
 from src.core.log_config import get_logger
@@ -22,6 +22,13 @@ bearer_scheme = HTTPBearer()
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
     session_id: str
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Message cannot be empty or contain only spaces.")
+        return value.strip()
 
 
 class ChatResponse(BaseModel):
@@ -72,7 +79,13 @@ def handle_turn(
 ) -> ChatResponse:
     """Checks and saving shared by text and photo messages."""
     start_time = time.perf_counter()
+    if not isinstance(message, str) or not message.strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Message cannot be empty or contain only spaces.",
+        )
 
+    message = message.strip()
     if current_user.get("role") != "customer":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

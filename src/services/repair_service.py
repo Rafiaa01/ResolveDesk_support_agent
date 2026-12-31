@@ -6,6 +6,39 @@ from src.services.order_services import get_order
 from src.store.json_store import read_json
 from src.store.repair_store import create_repair_ticket
 
+ACTIVE_REFUND_STATUSES = {
+    "pending_approval",
+    "processing",
+    "paid",
+}
+
+
+def has_active_refund(order_id: str, order_quantity: int) -> bool:
+    """Check whether any unit in this order has an active refund."""
+
+    data = read_json(
+        "refunds.json",
+        default={"refunds": []},
+    )
+
+    if not isinstance(data, dict):
+        return True  # Fail closed if refund data is invalid.
+
+    refunds = data.get("refunds")
+
+    if not isinstance(refunds, list):
+        return True
+
+    order_unit_ids = {f"{order_id}-U{number}" for number in range(1, order_quantity + 1)}
+
+    return any(
+        refund.get("order_id") == order_id
+        and refund.get("status") in ACTIVE_REFUND_STATUSES
+        and bool(order_unit_ids.intersection(refund.get("unit_ids", [])))
+        for refund in refunds
+        if isinstance(refund, dict)
+    )
+
 
 def request_repair(
     order_id: str,
@@ -42,7 +75,23 @@ def request_repair(
 
     if order is None:
         return {"status": "NOT_FOUND"}
+    order_quantity = order.get("quantity")
 
+    if (
+        not isinstance(order_quantity, int)
+        or isinstance(order_quantity, bool)
+        or order_quantity <= 0
+    ):
+        return {"status": "INVALID_ORDER_QUANTITY"}
+
+    if has_active_refund(order_id, order_quantity):
+        return {
+            "status": "UNIT_ALREADY_CLAIMED",
+            "message": (
+                "A refund already exists for this order. "
+                "A repair cannot be requested for an order with an active refund."
+            ),
+        }
     # 4. Retrieve product using the order's trusted SKU.
     products = read_json("products.json", default=[])
 

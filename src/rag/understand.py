@@ -14,7 +14,14 @@ from src.rag.llm import run_agent
 class Fields(BaseModel):
     """The structured output of the Understand agent."""
 
-    intent: Literal["list_orders", "order_status", "claim", "policy_question"]
+    intent: Literal[
+        "list_orders",
+        "order_status",
+        "refund_status",
+        "warranty",
+        "claim",
+        "policy_question",
+    ]
     order_id: str | None
     claim_type: Literal["change_of_mind", "defect", "transit_damage", "warranty"] | None
     quantity: int | None

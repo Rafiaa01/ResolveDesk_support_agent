@@ -11,7 +11,7 @@
       "tool_calls": [],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "You have up to 14 days to return an unopened item for a refund if you change your mind. Opened items cannot be returned for change of mind, and final sale items are also not eligible for return. The delivery fee is not refunded. [returns_policy_2026.md — Change of mind]",
+      "answer": "You have up to 14 days to return an unopened item for a refund if you change your mind, counted from the delivery date. Opened items cannot be returned for change of mind. The delivery fee is not refunded. [returns_policy_2026.md — Change of mind]",
       "check_by_hand": [
         "14 days",
         "unopened"
@@ -28,7 +28,7 @@
       "tool_calls": [],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "The maximum capacity for the K200 kettle is 1.7 litres. You should not exceed this amount when filling the kettle. \n\n[manual_k200_kettle.md — Document information]",
+      "answer": "The maximum water capacity for the K200 kettle is 1.7 litres. You should not exceed this amount when filling the kettle.  [manual_k200_kettle.md — Document information]",
       "check_by_hand": [
         "1.7 litres"
       ],
@@ -44,7 +44,7 @@
       "tool_calls": [],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "The E2 code on your C700 Coffee Machine means that the water tank is either empty or not seated properly. To resolve this, fill the tank and push it in until it clicks. [manual_c700_coffee_machine.md — Error codes]",
+      "answer": "The E2 code on your C700 Coffee Machine means that the water tank is either empty or not seated properly. You should fill the tank and push it in until it clicks to resolve the issue. [manual_c700_coffee_machine.md — Error codes]",
       "check_by_hand": [
         "water tank",
         "fill it or seat it"
@@ -120,12 +120,12 @@
             "quantity": 1,
             "item_condition": null
           },
-          "action_id": "ACT-39E27FF78395"
+          "action_id": "ACT-7A696A77E6BA"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-39E27FF78395"
+            "action_id": "ACT-7A696A77E6BA"
           },
           "action_id": null
         }
@@ -158,12 +158,12 @@
             "quantity": 1,
             "item_condition": null
           },
-          "action_id": "ACT-E853FC6D89CE"
+          "action_id": "ACT-AF15DC43F5B2"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-E853FC6D89CE"
+            "action_id": "ACT-AF15DC43F5B2"
           },
           "action_id": null
         }
@@ -196,19 +196,19 @@
             "customer_choice": null,
             "defect_cause": "manufacturing"
           },
-          "action_id": "ACT-94789F377BDE"
+          "action_id": "ACT-E533B40BA3D0"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-94789F377BDE"
+            "action_id": "ACT-E533B40BA3D0"
           },
           "action_id": null
         }
       ],
       "tool_problems": [],
       "missing_sources": [],
-      "answer": "Your repair ticket REP-64E168EEDC9C is open for a free warranty repair. [warranty_policy.md]",
+      "answer": "Your repair ticket REP-5ADCB06ADDA6 is open for a free warranty repair. [warranty_policy.md]",
       "check_by_hand": [
         "free repair under warranty"
       ],
@@ -280,12 +280,12 @@
             "quantity": 1,
             "item_condition": null
           },
-          "action_id": "ACT-4A9040D50B50"
+          "action_id": "ACT-F2A77F242B49"
         },
         {
           "name": "confirm_action",
           "arguments": {
-            "action_id": "ACT-4A9040D50B50"
+            "action_id": "ACT-F2A77F242B49"
           },
           "action_id": null
         }

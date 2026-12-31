@@ -11,10 +11,15 @@ INITIAL_REFUND_STATUSES = {
     "pending_approval",
     "paid",
 }
+
 ACTIVE_REFUND_STATUSES = {
     "pending_approval",
     "processing",
     "paid",
+}
+
+ACTIVE_REPAIR_STATUSES = {
+    "open",
 }
 
 
@@ -22,8 +27,8 @@ def create_refund(refund: dict) -> dict:
     """
     Atomically create a refund and reserve its units.
 
-    Refund records, unit claims, and idempotency keys
-    are persisted together in refunds.json.
+    Prevents refunds when an open repair ticket already exists
+    for the same order.
     """
 
     required_fields = {
@@ -60,94 +65,128 @@ def create_refund(refund: dict) -> dict:
     if refund["status"] not in INITIAL_REFUND_STATUSES:
         raise ValueError("Invalid initial refund status")
 
+    # Must match the shared lock used by repair_store.py.
     file_path = _get_state_path("refunds.json")
-    lock = FileLock(str(file_path) + ".lock")
+    claim_lock_path = file_path.parent / "claim_registry.lock"
+    claim_lock = FileLock(str(claim_lock_path))
 
-    with lock:
-        if file_path.exists():
-            with file_path.open("r", encoding="utf-8") as file:
-                data = json.load(file)
-        else:
-            data = {
-                "refunds": [],
-                "unit_claims": {},
-                "idempotency": {},
-            }
+    with claim_lock:
+        lock = FileLock(str(file_path) + ".lock")
 
-        if not isinstance(data, dict):
-            raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
+        with lock:
+            if file_path.exists():
+                with file_path.open("r", encoding="utf-8") as file:
+                    data = json.load(file)
+            else:
+                data = {
+                    "refunds": [],
+                    "unit_claims": {},
+                    "idempotency": {},
+                }
 
-        if not all(
-            isinstance(data.get(key), expected)
-            for key, expected in {
-                "refunds": list,
-                "unit_claims": dict,
-                "idempotency": dict,
-            }.items()
-        ):
-            raise ValueError("Invalid refunds.json structure")
+            if not isinstance(data, dict):
+                raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
 
-        idempotency_key = refund["idempotency_key"]
+            if not all(
+                isinstance(data.get(key), expected)
+                for key, expected in {
+                    "refunds": list,
+                    "unit_claims": dict,
+                    "idempotency": dict,
+                }.items()
+            ):
+                raise ValueError("Invalid refunds.json structure")
 
-        # Prevent duplicate requests.
-        existing_refund_id = data["idempotency"].get(idempotency_key)
+            idempotency_key = refund["idempotency_key"]
 
-        if existing_refund_id:
-            for existing in data["refunds"]:
-                if existing.get("refund_id") == existing_refund_id:
-                    return {
-                        "status": "DUPLICATE_REQUEST",
-                        "refund": existing,
-                    }
+            # Return the original result for duplicate requests.
+            existing_refund_id = data["idempotency"].get(idempotency_key)
 
-            raise ValueError("Broken idempotency record")
+            if existing_refund_id:
+                for existing in data["refunds"]:
+                    if existing.get("refund_id") == existing_refund_id:
+                        return {
+                            "status": "DUPLICATE_REQUEST",
+                            "refund": existing,
+                        }
 
-        # Prevent a unit from being claimed twice.
-        for unit_id in unit_ids:
-            if unit_id in data["unit_claims"]:
-                raise ValueError(f"Unit already claimed: {unit_id}")
+                raise ValueError("Broken idempotency record")
 
-        # Include pending, processing, and paid refunds.
-        existing_total = sum(
-            existing["amount_pkr"]
-            for existing in data["refunds"]
-            if (
-                existing.get("order_id") == refund["order_id"]
-                and existing.get("status") in ACTIVE_REFUND_STATUSES
+            # Prevent a refund when an open repair already exists.
+            repair_path = _get_state_path("repair_tickets.json")
+
+            if repair_path.exists():
+                with repair_path.open("r", encoding="utf-8") as file:
+                    repair_data = json.load(file)
+
+                if not isinstance(repair_data, dict) or not isinstance(
+                    repair_data.get("tickets"), list
+                ):
+                    raise ValueError("Invalid repair_tickets.json structure")  # noqa: TRY004
+
+                open_repair = next(
+                    (
+                        item
+                        for item in repair_data["tickets"]
+                        if isinstance(item, dict)
+                        and item.get("order_id") == refund["order_id"]
+                        and item.get("status") in ACTIVE_REPAIR_STATUSES
+                    ),
+                    None,
+                )
+
+                if open_repair is not None:
+                    raise ValueError(
+                        "This order already has an open repair ticket. "
+                        "A refund cannot be created for the same order."
+                    )
+
+            # Prevent a unit from being claimed twice.
+            for unit_id in unit_ids:
+                if unit_id in data["unit_claims"]:
+                    raise ValueError(f"Unit already claimed: {unit_id}")
+
+            # Include pending, processing, and paid refunds.
+            existing_total = sum(
+                existing["amount_pkr"]
+                for existing in data["refunds"]
+                if (
+                    existing.get("order_id") == refund["order_id"]
+                    and existing.get("status") in ACTIVE_REFUND_STATUSES
+                )
             )
-        )
 
-        cumulative_total = existing_total + refund["amount_pkr"]
+            cumulative_total = existing_total + refund["amount_pkr"]
 
-        if cumulative_total > REFUND_APPROVAL_LIMIT_PKR:
-            if refund["status"] != "pending_approval":
-                raise ValueError("Manager approval is required for this refund")
-        elif refund["status"] == "pending_approval":
-            raise ValueError("Manager approval is not required for this refund")
+            if cumulative_total > REFUND_APPROVAL_LIMIT_PKR:
+                if refund["status"] != "pending_approval":
+                    raise ValueError("Manager approval is required for this refund")
+            elif refund["status"] == "pending_approval":
+                raise ValueError("Manager approval is not required for this refund")
 
-        # Save all related changes in one atomic write.
-        saved_refund = dict(refund)
-        saved_refund.pop("idempotency_key")
+            # Save all related changes in one atomic write.
+            saved_refund = dict(refund)
+            saved_refund.pop("idempotency_key")
 
-        data["refunds"].append(saved_refund)
+            data["refunds"].append(saved_refund)
 
-        for unit_id in unit_ids:
-            data["unit_claims"][unit_id] = refund["refund_id"]
+            for unit_id in unit_ids:
+                data["unit_claims"][unit_id] = refund["refund_id"]
 
-        data["idempotency"][idempotency_key] = refund["refund_id"]
+            data["idempotency"][idempotency_key] = refund["refund_id"]
 
-        _atomic_write(file_path, data)
+            _atomic_write(file_path, data)
 
-        return {
-            "status": "CREATED",
-            "refund": saved_refund,
-        }
+            return {
+                "status": "CREATED",
+                "refund": saved_refund,
+            }
 
 
 def reject_refund(refund_id: str, manager_id: str) -> dict:
     """
-    Reject a pending refund, record the manager audit details,
-    and release reserved units in one atomic write.
+    Reject a pending refund, record manager audit details,
+    and release reserved units atomically.
     """
 
     if not isinstance(refund_id, str) or not refund_id.strip():
@@ -160,70 +199,73 @@ def reject_refund(refund_id: str, manager_id: str) -> dict:
     manager_id = manager_id.strip()
 
     file_path = _get_state_path("refunds.json")
-    lock = FileLock(str(file_path) + ".lock")
+    claim_lock_path = file_path.parent / "claim_registry.lock"
+    claim_lock = FileLock(str(claim_lock_path))
 
-    with lock:
-        if not file_path.exists():
-            raise ValueError("Refund not found")
+    with claim_lock:
+        lock = FileLock(str(file_path) + ".lock")
 
-        with file_path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
+        with lock:
+            if not file_path.exists():
+                raise ValueError("Refund not found")
 
-        if not isinstance(data, dict):
-            raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
+            with file_path.open("r", encoding="utf-8") as file:
+                data = json.load(file)
 
-        if not all(
-            isinstance(data.get(key), expected)
-            for key, expected in {
-                "refunds": list,
-                "unit_claims": dict,
-                "idempotency": dict,
-            }.items()
-        ):
-            raise ValueError("Invalid refunds.json structure")
+            if not isinstance(data, dict):
+                raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
 
-        refund = next(
-            (item for item in data["refunds"] if item.get("refund_id") == refund_id),
-            None,
-        )
+            if not all(
+                isinstance(data.get(key), expected)
+                for key, expected in {
+                    "refunds": list,
+                    "unit_claims": dict,
+                    "idempotency": dict,
+                }.items()
+            ):
+                raise ValueError("Invalid refunds.json structure")
 
-        if refund is None:
-            return {"status": "NOT_FOUND"}
+            refund = next(
+                (item for item in data["refunds"] if item.get("refund_id") == refund_id),
+                None,
+            )
 
-        if refund.get("status") == "rejected":
+            if refund is None:
+                return {"status": "NOT_FOUND"}
+
+            if refund.get("status") == "rejected":
+                return {
+                    "status": "ALREADY_REJECTED",
+                    "refund": refund,
+                }
+
+            if refund.get("status") != "pending_approval":
+                return {
+                    "status": "INVALID_STATUS",
+                    "refund": refund,
+                }
+
+            # Release only units reserved by this refund.
+            for unit_id in refund.get("unit_ids", []):
+                if data["unit_claims"].get(unit_id) == refund_id:
+                    del data["unit_claims"][unit_id]
+
+            refund["status"] = "rejected"
+            refund["rejected_by"] = manager_id
+            refund["rejected_at"] = datetime.now(UTC).isoformat()
+
+            _atomic_write(file_path, data)
+
             return {
-                "status": "ALREADY_REJECTED",
+                "status": "REJECTED",
                 "refund": refund,
             }
-
-        if refund.get("status") != "pending_approval":
-            return {
-                "status": "INVALID_STATUS",
-                "refund": refund,
-            }
-
-        # Release only units reserved by this refund.
-        for unit_id in refund.get("unit_ids", []):
-            if data["unit_claims"].get(unit_id) == refund_id:
-                del data["unit_claims"][unit_id]
-
-        refund["status"] = "rejected"
-        refund["rejected_by"] = manager_id
-        refund["rejected_at"] = datetime.now(UTC).isoformat()
-
-        # Save rejection, audit details, and released units together.
-        _atomic_write(file_path, data)
-
-        return {
-            "status": "REJECTED",
-            "refund": refund,
-        }
 
 
 def approve_refund(refund_id: str, manager_id: str) -> dict:
     """
-    Approve a pending refund and record manager audit details
-    without releasing its reserved units.
+    Approve a pending refund and record manager audit details.
+    Reserved units remain claimed.
     """
 
     if not isinstance(refund_id, str) or not refund_id.strip():
@@ -236,59 +278,64 @@ def approve_refund(refund_id: str, manager_id: str) -> dict:
     manager_id = manager_id.strip()
 
     file_path = _get_state_path("refunds.json")
-    lock = FileLock(str(file_path) + ".lock")
+    claim_lock_path = file_path.parent / "claim_registry.lock"
+    claim_lock = FileLock(str(claim_lock_path))
 
-    with lock:
-        if not file_path.exists():
-            raise ValueError("Refund not found")
+    with claim_lock:
+        file_path = _get_state_path("refunds.json")
+        lock = FileLock(str(file_path) + ".lock")
 
-        with file_path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
+        with lock:
+            if not file_path.exists():
+                raise ValueError("Refund not found")
 
-        if not isinstance(data, dict):
-            raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
+            with file_path.open("r", encoding="utf-8") as file:
+                data = json.load(file)
 
-        if not all(
-            isinstance(data.get(key), expected)
-            for key, expected in {
-                "refunds": list,
-                "unit_claims": dict,
-                "idempotency": dict,
-            }.items()
-        ):
-            raise ValueError("Invalid refunds.json structure")
+            if not isinstance(data, dict):
+                raise ValueError("Invalid refunds.json structure")  # noqa: TRY004
 
-        refund = next(
-            (item for item in data["refunds"] if item.get("refund_id") == refund_id),
-            None,
-        )
+            if not all(
+                isinstance(data.get(key), expected)
+                for key, expected in {
+                    "refunds": list,
+                    "unit_claims": dict,
+                    "idempotency": dict,
+                }.items()
+            ):
+                raise ValueError("Invalid refunds.json structure")
 
-        if refund is None:
-            return {"status": "NOT_FOUND"}
+            refund = next(
+                (item for item in data["refunds"] if item.get("refund_id") == refund_id),
+                None,
+            )
 
-        if refund.get("status") in {"paid", "processing"}:
+            if refund is None:
+                return {"status": "NOT_FOUND"}
+
+            if refund.get("status") in {"paid", "processing"}:
+                return {
+                    "status": "ALREADY_APPROVED",
+                    "refund": refund,
+                }
+
+            if refund.get("status") != "pending_approval":
+                return {
+                    "status": "INVALID_STATUS",
+                    "refund": refund,
+                }
+
+            for unit_id in refund.get("unit_ids", []):
+                if data["unit_claims"].get(unit_id) != refund_id:
+                    raise ValueError(f"Refund unit reservation is invalid: {unit_id}")
+
+            refund["status"] = "paid"
+            refund["approved_by"] = manager_id
+            refund["approved_at"] = datetime.now(UTC).isoformat()
+
+            _atomic_write(file_path, data)
+
             return {
-                "status": "ALREADY_APPROVED",
+                "status": "APPROVED",
                 "refund": refund,
             }
-
-        if refund.get("status") != "pending_approval":
-            return {
-                "status": "INVALID_STATUS",
-                "refund": refund,
-            }
-
-        for unit_id in refund.get("unit_ids", []):
-            if data["unit_claims"].get(unit_id) != refund_id:
-                raise ValueError(f"Refund unit reservation is invalid: {unit_id}")
-
-        refund["status"] = "paid"
-        refund["approved_by"] = manager_id
-        refund["approved_at"] = datetime.now(UTC).isoformat()
-
-        _atomic_write(file_path, data)
-
-        return {
-            "status": "APPROVED",
-            "refund": refund,
-        }

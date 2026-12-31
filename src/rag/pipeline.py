@@ -7,11 +7,13 @@ import time
 from src.core.log_config import get_logger
 from src.mcp_server.client import call_write_tool
 from src.policy.engine import (
+    APP_TODAY,
     REFUND_APPROVAL_LIMIT_PKR,
     ClaimType,
     Remedy,
     days_since_delivery,
     evaluate_claim,
+    warranty_expiry_date,
 )
 from src.rag.answer_generation import generate_answer
 from src.rag.llm import LLMUnavailableError
@@ -31,6 +33,7 @@ from src.services.session_service import (
     set_pending_action_id,
 )
 from src.store.json_store import read_json, update_json
+from src.store.pending_action_storage import get_pending_action
 from src.store.photo_store import has_verified_photo, record_verified_photo
 
 logger = get_logger("rag.pipeline")
@@ -46,7 +49,6 @@ SAFETY_RESPONSE = (
 )
 
 
-# Order SKU -> the product name the vision model reports.
 PHOTO_PRODUCTS = {
     "KET-200": "K200",
     "BLD-500": "B500",
@@ -55,7 +57,11 @@ PHOTO_PRODUCTS = {
 }
 
 
-def build_result(answer: str, decision: str = "answer", verified: bool = True) -> dict:
+def build_result(
+    answer: str,
+    decision: str = "answer",
+    verified: bool = True,
+) -> dict:
     """Build a consistent response for non-RAG answers."""
     return {
         "decision": decision,
@@ -69,7 +75,6 @@ def build_result(answer: str, decision: str = "answer", verified: bool = True) -
     }
 
 
-# The action can never run after these, so the chat must stop waiting on it.
 DEAD_ACTION_STATUSES = {
     "NOT_FOUND",
     "INVALID_STATUS",
@@ -79,13 +84,12 @@ DEAD_ACTION_STATUSES = {
 
 
 def normalize_reply(message: str) -> str:
-    """Lower-case a yes or no reply and drop a closing full stop or "!"."""
+    """Lower-case a yes or no reply and drop a closing full stop or !."""
     return " ".join(message.lower().split()).rstrip(".!۔ ")
 
 
 def is_affirmative_confirmation(message: str) -> bool:
     """Recognize explicit customer confirmation."""
-
     normalized = normalize_reply(message)
 
     affirmative_phrases = {
@@ -93,12 +97,18 @@ def is_affirmative_confirmation(message: str) -> bool:
         "yes please",
         "yes proceed",
         "yes, proceed",
+        "yes go ahead",
+        "yes, go ahead",
+        "go ahead",
+        "please go ahead",
+        "yes do it",
+        "yes, do it",
         "confirm",
         "confirm it",
         "i confirm",
         "proceed",
-        "go ahead",
         "haan",
+        "haan kar do",
         "haan ji",
         "ji haan",
         "han",
@@ -111,7 +121,6 @@ def is_affirmative_confirmation(message: str) -> bool:
 
 def is_negative_confirmation(message: str) -> bool:
     """Recognize an explicit refusal to proceed."""
-
     normalized = normalize_reply(message)
 
     negative_phrases = {
@@ -125,14 +134,63 @@ def is_negative_confirmation(message: str) -> bool:
         "nah",
         "nahi",
         "nahin",
+        "no cancel",
+        "no, cancel",
+        "no cancel it",
+        "no, cancel it",
+        "cancel it",
+        "cancel the request",
+        "cancel kar do",
+        "nahi cancel kar do",
+        "nahi, cancel kar do",
     }
 
     return normalized in negative_phrases
 
 
+def detect_alternative_remedy(message: str) -> str | None:
+    """Detect an explicit request to switch from refund to repair or vice versa."""
+    normalized = normalize_reply(message)
+
+    repair_requested = (
+        re.search(r"\b(repair|fix)\b.*\b(instead|rather)\b", normalized)
+        or re.search(r"\b(instead|rather)\b.*\b(repair|fix)\b", normalized)
+        or re.search(r"\b(repair|fix)\b.*\bnot\s+(?:a\s+)?refund\b", normalized)
+        or re.search(
+            r"\b(?:i(?:'d| would)\s+)?prefer\s+(?:a\s+)?(?:repair|fix)\b",
+            normalized,
+        )
+        or re.search(
+            r"\b(?:i\s+)?want\s+(?:a\s+)?(?:repair|fix)\b",
+            normalized,
+        )
+    )
+
+    refund_requested = (
+        re.search(r"\brefund\b.*\b(instead|rather)\b", normalized)
+        or re.search(r"\b(instead|rather)\b.*\brefund\b", normalized)
+        or re.search(r"\brefund\b.*\bnot\s+(?:a\s+)?repair\b", normalized)
+        or re.search(
+            r"\b(?:i(?:'d| would)\s+)?prefer\s+(?:a\s+)?refund\b",
+            normalized,
+        )
+        or re.search(
+            r"\b(?:i\s+)?want\s+(?:a\s+)?refund\b",
+            normalized,
+        )
+    )
+
+    if repair_requested:
+        return "repair"
+
+    if refund_requested:
+        return "refund"
+
+    return None
+
+
 def format_order(order: dict) -> str:
     """Format only the order fields needed for a customer response."""
-
     details = [
         f"Order ID: {order.get('order_id')}",
         f"Status: {order.get('status', 'Unknown')}",
@@ -154,7 +212,6 @@ CLAIM_LABELS = {
     "warranty": "Warranty",
 }
 
-# Policy files behind each kind of decision.
 CLAIM_SOURCES = {
     "change_of_mind": "[returns_policy_2026.md]",
     "defect": "[returns_policy_2026.md]",
@@ -172,10 +229,9 @@ CLAIM_FIELDS = (
     "item_condition",
     "fault_cause",
 )
-
-# "old" alone is not enough: "my old kettle" must not bring back the archive.
 ARCHIVE_WORDS = re.compile(
-    r"\b2024\b|\b(old|previous|archived|purani|purana)\b.{0,30}\b(policy|policies|rules?)\b",
+    r"\b(old|previous|archived|historical|purani|purana|2024)\b.{0,30}\b(policy|policies|rules?)\b"
+    r"|\b(policy|policies|rules?)\b.{0,30}\b2024\b",
     re.IGNORECASE,
 )
 
@@ -185,41 +241,158 @@ SAFETY_HOLD_ANSWER = (
 )
 
 
+ROMAN_URDU_WORDS = frozenset(
+    "mera meri mere hai hain ho gaya gayi kharab nahi nahin raha rahi karo dein "
+    "chahiye kya wala wali kab aap".split()
+)
+
+ROMAN_URDU_QUESTIONS = {
+    "For a defective product, you can choose either a refund or a repair. "
+    "Which would you prefer?": (
+        "Kharab product ke liye aap refund ya repair mein se ek chun sakte hain. Aap kya chahenge?"
+    ),
+    "What is the reason: you changed your mind, the item is faulty, or it arrived damaged?": (
+        "Wajah kya hai: aap ka irada badal gaya, item kharab hai, ya delivery mein toot gaya?"
+    ),
+    "Is the item unopened? Please reply yes or no.": (
+        "Kya item abhi tak band (unopened) hai? Meherbani karke yes ya no likhein."
+    ),
+}
+
+
+def in_customer_language(result: dict, query: str) -> dict:
+    """Answer the common follow-up questions in Roman Urdu when the customer uses it."""
+    words = set(re.findall(r"[a-z]+", query.lower()))
+
+    if len(words & ROMAN_URDU_WORDS) >= 2:
+        answer = result["answer"]
+        result["answer"] = ROMAN_URDU_QUESTIONS.get(answer, answer)
+
+    return result
+
+
+def note_other_orders(result: dict, query: str, handled_order_id: str | None) -> dict:
+    """Tell the customer about any further orders named in the same message."""
+    named = dict.fromkeys(match.upper() for match in re.findall(r"\bO-\d{4}\b", query, re.I))
+    others = [order_id for order_id in named if order_id != handled_order_id]
+
+    if handled_order_id in named and others:
+        result["answer"] += (
+            f"\n\nI can handle one order at a time, so this reply is about {handled_order_id}. "
+            f"Please send {', '.join(others)} again once this one is done."
+        )
+
+    return result
+
+
 def save_claim(session_id: str | None, claim: dict | None) -> None:
     """Keep the half-finished claim between turns."""
     if session_id and get_session_by_id(session_id):
-        update_json("conversations.json", "session_id", session_id, {"claim": claim})
+        update_json(
+            "conversations.json",
+            "session_id",
+            session_id,
+            {"claim": claim},
+        )
 
 
 def find_product(sku: str) -> dict | None:
     return next(
-        (p for p in read_json("products.json", default=[]) if p.get("sku") == sku),
+        (
+            product
+            for product in read_json("products.json", default=[])
+            if product.get("sku") == sku
+        ),
         None,
     )
+
+
+def check_order_warranty(order_id: str, customer_id: str) -> dict:
+    """Check warranty coverage using trusted order and product records."""
+
+    order = get_order(order_id, customer_id)
+
+    if order is None:
+        return build_result(
+            "I couldn't find that order in your account. Please check the order ID.",
+            "refuse",
+        )
+
+    if not order.get("delivered_on"):
+        return build_result(
+            f"Order {order_id} has not been delivered yet.",
+            "not_eligible",
+        )
+
+    product = find_product(order.get("sku"))
+
+    if product is None:
+        return build_result(
+            "I couldn't find the product warranty information. Please contact our support team.",
+            "not_known",
+        )
+
+    warranty_months = product.get("warranty_months")
+
+    if not isinstance(warranty_months, int) or warranty_months <= 0:
+        return build_result(
+            "The warranty information for this product needs to be checked by our support team.",
+            "not_known",
+        )
+
+    expiry_date = warranty_expiry_date(
+        order["delivered_on"],
+        warranty_months,
+    )
+
+    if APP_TODAY <= expiry_date:
+        answer = (
+            f"Yes! Your {product['name']} from order {order_id} "
+            f"is still under warranty. Your warranty expires on "
+            f"{expiry_date.strftime('%B %d, %Y')}. "
+            "[warranty_policy.md]"
+        )
+    else:
+        answer = (
+            f"The warranty for your {product['name']} from order "
+            f"{order_id} expired on "
+            f"{expiry_date.strftime('%B %d, %Y')}. "
+            "[warranty_policy.md]"
+        )
+
+    return build_result(answer, "warranty")
 
 
 def order_choices(customer_id: str) -> list[dict]:
     """Only safe order fields go to the model. Order notes never do."""
     return [
         {
-            "order_id": o.get("order_id"),
-            "product": (find_product(o.get("sku")) or {}).get("name"),
-            "quantity": o.get("quantity"),
-            "status": o.get("status"),
-            "delivered_on": o.get("delivered_on"),
+            "order_id": order.get("order_id"),
+            "product": (find_product(order.get("sku")) or {}).get("name"),
+            "quantity": order.get("quantity"),
+            "status": order.get("status"),
+            "delivered_on": order.get("delivered_on"),
         }
-        for o in list_orders(customer_id)
+        for order in list_orders(customer_id)
     ]
 
 
 def refunded_so_far(order_id: str) -> int:
     data = read_json("refunds.json", default={"refunds": []})
+
     return sum(
-        r.get("amount_pkr", 0)
-        for r in data.get("refunds", [])
-        if r.get("order_id") == order_id
-        and r.get("status") in {"pending_approval", "processing", "paid"}
+        refund.get("amount_pkr", 0)
+        for refund in data.get("refunds", [])
+        if refund.get("order_id") == order_id
+        and refund.get("status") in {"pending_approval", "processing", "paid"}
     )
+
+
+def get_refunds_for_order(order_id: str) -> list[dict]:
+    """Return refund records belonging to one order."""
+    data = read_json("refunds.json", default={"refunds": []})
+
+    return [refund for refund in data.get("refunds", []) if refund.get("order_id") == order_id]
 
 
 def handle_claim(
@@ -239,7 +412,7 @@ def handle_claim(
         return build_result(answer, decision)
 
     if not claim.get("order_id"):
-        ids = ", ".join(o["order_id"] for o in list_orders(customer_id))
+        ids = ", ".join(order["order_id"] for order in list_orders(customer_id))
         return ask(f"Which order is this about? Please provide the order ID: {ids}")
 
     order_id = claim["order_id"]
@@ -272,6 +445,10 @@ def handle_claim(
 
     source = CLAIM_SOURCES[claim_type]
 
+    # After day 30 a fault is covered by the warranty, not the returns policy.
+    if claim_type == "defect" and days_since_delivery(order["delivered_on"]) > 30:
+        source = CLAIM_SOURCES["warranty"]
+
     if claim.get("fault_cause"):
         cause = claim["fault_cause"].replace("_", " ")
         return finish(
@@ -288,24 +465,25 @@ def handle_claim(
                 order_id=order_id,
             )
             return finish(
-                "Transit damage must be reported within 7 days of delivery, so "
-                f"I have passed this to a human agent, who will decide. {source}",
+                "Transit damage must be reported within 7 days of delivery, "
+                f"so I have passed this to a human agent, who will decide. {source}",
                 "escalate",
             )
+
         if not has_verified_photo(customer_id, order_id):
             photo = claim.get("photo")
 
             if photo is None:
                 return ask(
-                    "To open a transit damage claim we need a photo showing the "
-                    f"product and the damage. Please upload one. {source}"
+                    "To open a transit damage claim we need a photo showing "
+                    f"the product and the damage. Please upload one. {source}"
                 )
 
             if not photo["clear"] or photo["product"] != PHOTO_PRODUCTS.get(order.get("sku")):
                 claim.pop("photo")
                 return ask(
-                    "I couldn't see the damaged product from this order in that "
-                    f"photo. Please upload another one. {source}"
+                    "I couldn't see the damaged product from this order in "
+                    f"that photo. Please upload another one. {source}"
                 )
 
             record_verified_photo(customer_id, order_id)
@@ -326,9 +504,13 @@ def handle_claim(
     product = find_product(order.get("sku"))
 
     if product is None:
-        return finish("I need our support team to check this product.", "not_known")
+        return finish(
+            "I need our support team to check this product.",
+            "not_known",
+        )
 
     cause = "manufacturing" if claim_type in ("defect", "warranty") else None
+
     policy = evaluate_claim(
         order=order,
         product=product,
@@ -342,6 +524,7 @@ def handle_claim(
     if policy.requires_customer_choice:
         if claim_type == "change_of_mind":
             return ask("Is the item unopened? Please reply yes or no.")
+
         return ask(
             "For a defective product, you can choose either a refund "
             "or a repair. Which would you prefer?"
@@ -351,12 +534,19 @@ def handle_claim(
         return finish(f"{policy.reason} {source}", "not_eligible")
 
     if policy.remedy not in (Remedy.REFUND, Remedy.REPAIR):
-        return finish(f"{policy.reason} Our support team will review it.", "not_known")
+        return finish(
+            f"{policy.reason} Our support team will review it.",
+            "not_known",
+        )
 
     if not access_token or not session_id:
-        return build_result("Please log in again to submit your request.", "clarify")
+        return build_result(
+            "Please log in again to submit your request.",
+            "clarify",
+        )
 
     action = policy.remedy.value
+
     arguments = {
         "order_id": order_id,
         "claim_type": claim_type,
@@ -406,6 +596,7 @@ def handle_claim(
         amount = product["price_pkr"] * claim["quantity"]
         lines.append(f"Quantity: {claim['quantity']}")
         lines.append(f"Refund amount: PKR {amount:,} (delivery fee not included)")
+
         if refunded_so_far(order_id) + amount > REFUND_APPROVAL_LIMIT_PKR:
             lines.append("This amount needs manager approval. [refund_policy.md]")
     else:
@@ -413,9 +604,11 @@ def handle_claim(
             lines.append(
                 "A refund isn't available after 30 days, but the warranty covers a free repair."
             )
+
         lines.append("Cost: free repair under warranty")
 
     lines.append(f"{source}\n\nWould you like me to proceed? Please reply yes or no.")
+
     return build_result("\n".join(lines), "confirm")
 
 
@@ -441,7 +634,6 @@ def escalate_safety(
         category,
     )
 
-    # A safety report cancels any pending confirmation.
     session = get_session_by_id(session_id) if session_id else None
 
     if (
@@ -458,6 +650,7 @@ def escalate_safety(
                     access_token=access_token,
                 )
             )
+
             if cancellation.get("status") == "UPDATED":
                 clear_pending_action_id(session_id)
             else:
@@ -468,8 +661,7 @@ def escalate_safety(
         except Exception:
             logger.exception("Could not cancel pending action")
 
-    # No refund or repair in this conversation from now on.
-    if session_id and get_session_by_id(session_id):
+    if session_id and session and session.get("customer_id") == customer_id:
         update_json(
             "conversations.json",
             "session_id",
@@ -499,43 +691,47 @@ def answer_question(
     photo: bytes | None = None,
 ) -> dict:
     """
-    Safety check -> conversation history -> intent detection
-    -> refund creation/confirmation, order lookup or RAG.
-
-    Safety is checked before intent detection and normal processing.
-    Order access is restricted to the authenticated customer.
+    Safety -> session -> photo -> pending action -> understand
+    -> claim -> list orders -> refund status -> order status -> RAG.
     """
 
     start = time.perf_counter()
 
-    # STEP 1: Safety check must always run first.
+    # STEP 1: Safety check
     safety_result = check_safety(query)
 
     if safety_result.is_dangerous:
+        safety_order_match = re.search(
+            r"\bO-\d{4}\b",
+            query,
+            re.IGNORECASE,
+        )
+
+        safety_order_id = safety_order_match.group(0).upper() if safety_order_match else order_id
+
         return escalate_safety(
             safety_result.category,
             query,
             customer_id,
-            order_id,
+            safety_order_id,
             access_token,
             session_id,
         )
-
-    # STEP 2: Retrieve previous conversation messages.
+    # STEP 2: Retrieve and validate session
     session = get_session_by_id(session_id) if session_id else None
 
-    # Ensure the session belongs to the authenticated customer.
     if session and session.get("customer_id") != customer_id:
         logger.warning(
             "Session ownership mismatch | Session: %s",
             session_id,
         )
         session = None
+        session_id = None
 
     if session and session.get("safety_hold"):
         return build_result(SAFETY_HOLD_ANSWER, "escalate")
 
-    # Look at the photo only after the caption passed the safety check.
+    # STEP 3: Analyse photo
     photo_result: PhotoResult | None = None
 
     if photo is not None:
@@ -557,7 +753,6 @@ def answer_question(
                 access_token,
                 session_id,
             )
-        logger.info("Blur check | blurry: %s", photo_result.blurry)  # new
 
         if photo_result.blurry:
             return build_result(
@@ -565,170 +760,245 @@ def answer_question(
                 "clarify",
             )
 
-    # The latest customer message is already saved by chat.py.
+    # STEP 4: Conversation history
     conversation_messages = session.get("messages", [])[:-1] if session else []
 
-    logger.debug(
-        "Previous conversation messages loaded: %d",
-        len(conversation_messages),
-    )
-
-    # STEP 4: Handle an existing pending action confirmation.
+    # STEP 5: Pending action confirmation
     pending_action_id = session.get("pending_action_id") if session else None
 
     if pending_action_id:
-        if not customer_id or not access_token or not session_id:
-            return build_result("Please log in again to confirm your pending request.")
+        affirmative = is_affirmative_confirmation(query)
+        negative = is_negative_confirmation(query)
 
-        # Customer declines the pending action.
-        if is_negative_confirmation(query):
-            try:
-                cancellation_result = asyncio.run(
-                    call_write_tool(
-                        tool_name="cancel_action",
-                        arguments={
-                            "action_id": pending_action_id,
-                        },
-                        access_token=access_token,
-                    )
-                )
-            except Exception:
-                logger.exception(
-                    "Failed to cancel pending action | Action: %s",
-                    pending_action_id,
-                )
+        pending_action = get_pending_action(pending_action_id)
+
+        action_type = pending_action.get("action_type") if pending_action else None
+
+        # A customer can explicitly change their remedy before confirmation.
+        alternative_remedy = detect_alternative_remedy(query)
+
+        if (
+            alternative_remedy
+            and action_type in {"refund", "repair"}
+            and alternative_remedy != action_type
+        ):
+            if not pending_action:
                 return build_result(
-                    "I couldn't cancel your pending request right now. Please try again later."
+                    "Your previous request could not be retrieved. "
+                    "Please contact our support team.",
+                    "not_known",
                 )
 
-            cancellation_status = cancellation_result.get("status")
-
-            if cancellation_status != "UPDATED":
-                if cancellation_status in DEAD_ACTION_STATUSES:
-                    clear_pending_action_id(session_id)
-
-                logger.warning(
-                    "Pending action cancellation failed | Action: %s | Result: %s",
-                    pending_action_id,
-                    cancellation_result,
-                )
+            if not access_token:
                 return build_result(
-                    "I couldn't cancel your pending request. "
-                    "It may have already been confirmed or processed. "
-                    "Please contact our support team."
+                    "Please log in again to change your request.",
+                    "clarify",
                 )
 
-            clear_pending_action_id(session_id)
+            details = pending_action.get("details") or {}
 
-            logger.info(
-                "Pending action cancelled | Action: %s",
-                pending_action_id,
-            )
-
-            return build_result(
-                "Your pending request has been cancelled successfully. "
-                "No refund or repair action was executed."
-            )
-
-        # Customer confirms the pending action.
-        if is_affirmative_confirmation(query):
-            try:
-                confirmation_result = asyncio.run(
-                    call_write_tool(
-                        tool_name="confirm_action",
-                        arguments={
-                            "action_id": pending_action_id,
-                        },
-                        access_token=access_token,
-                    )
-                )
-            except Exception:
-                logger.exception(
-                    "Failed to confirm pending action | Action: %s",
-                    pending_action_id,
-                )
-                return build_result(
-                    "I couldn't process your confirmation right now. Please try again later."
-                )
-
-            result_status = confirmation_result.get("status")
-
-            failure_statuses = {
-                "ERROR",
-                "FORBIDDEN",
-                "UNAUTHORIZED",
-                "NOT_FOUND",
-                "INVALID_STATUS",
-                "INVALID_ACTION_ID",
-                "ACTION_REJECTED",
+            alternative_claim = {
+                "order_id": pending_action.get("order_id"),
+                "claim_type": details.get("claim_type"),
+                "quantity": details.get("quantity"),
+                "remedy": alternative_remedy,
+                "item_condition": details.get("item_condition"),
             }
 
-            if result_status in failure_statuses:
-                if result_status in DEAD_ACTION_STATUSES:
-                    clear_pending_action_id(session_id)
+            try:
+                cancellation = asyncio.run(
+                    call_write_tool(
+                        tool_name="cancel_action",
+                        arguments={"action_id": pending_action_id},
+                        access_token=access_token,
+                    )
+                )
+            except Exception:
+                logger.exception("Could not cancel pending action before remedy change")
+                return build_result(
+                    "I couldn't change your request right now. "
+                    "Your original request is still awaiting confirmation.",
+                    "confirm",
+                )
 
+            if cancellation.get("status") != "UPDATED":
                 logger.warning(
-                    "Pending action confirmation failed | Action: %s | Result: %s",
+                    "Could not switch remedy | Action: %s | Result: %s",
                     pending_action_id,
-                    confirmation_result,
+                    cancellation,
                 )
                 return build_result(
-                    "I couldn't confirm your request. Please contact our support team."
+                    "I couldn't change your request because the original "
+                    "request could not be cancelled. Please contact support.",
+                    "confirm",
                 )
 
             clear_pending_action_id(session_id)
 
             logger.info(
-                "Pending action confirmation processed | Action: %s | Status: %s",
-                pending_action_id,
-                result_status,
+                "Customer changed remedy | Order: %s | From: %s | To: %s",
+                alternative_claim["order_id"],
+                action_type,
+                alternative_remedy,
             )
 
-            details = confirmation_result.get("result") or {}
-
-            if result_status == "EXECUTED" and details.get("ticket"):
-                ticket = details["ticket"]
-                source = (
-                    "[warranty_policy.md]"
-                    if "warranty" in ticket.get("reason", "")
-                    else "[returns_policy_2026.md]"
-                )
-                kind = "free warranty repair" if "warranty" in source else "repair"
+            if not alternative_claim["order_id"] or not alternative_claim["claim_type"]:
                 return build_result(
-                    f"Your repair ticket {ticket['ticket_id']} is open for a {kind}. {source}",
-                    "repair_ticket",
+                    "Your previous request was cancelled. "
+                    "Please submit your new request again with the order ID "
+                    "and reason.",
+                    "clarify",
                 )
 
-            if result_status == "EXECUTED":
-                claim_type = (details.get("refund") or {}).get("claim_type")
-                source = CLAIM_SOURCES.get(claim_type, "")
-                if details.get("manager_approval_required"):
-                    return build_result(
-                        f"Your refund request for PKR {details['amount_pkr']:,} "
-                        f"needs manager approval and is now waiting. {source} "
-                        "[refund_policy.md]",
-                        "refund_needs_approval",
+            return handle_claim(
+                alternative_claim,
+                customer_id,
+                access_token,
+                session_id,
+            )
+
+        # Only explicit yes/no replies can process a pending action.
+        # Other questions must leave the pending action untouched.
+        if affirmative or negative:
+            if not access_token:
+                return build_result(
+                    "Please log in again to process your confirmation.",
+                    "clarify",
+                )
+
+            tool_name = "confirm_action" if affirmative else "cancel_action"
+
+            try:
+                result = asyncio.run(
+                    call_write_tool(
+                        tool_name=tool_name,
+                        arguments={"action_id": pending_action_id},
+                        access_token=access_token,
                     )
+                )
+            except Exception:
+                logger.exception("Could not process pending action")
                 return build_result(
-                    f"Your refund of PKR {details['amount_pkr']:,} has been "
-                    f"submitted. {REFUND_TIME} {source}",
-                    "refund",
+                    "I couldn't process your confirmation right now. Please try again.",
+                    "confirm",
                 )
 
-            logger.warning("Execution result: %s", confirmation_result)
+            status = result.get("status")
+
+            if status in DEAD_ACTION_STATUSES:
+                clear_pending_action_id(session_id)
+                return build_result(
+                    "This request is no longer available. Please submit your request again.",
+                    "clarify",
+                )
+
+            if status == "ERROR":
+                return build_result(
+                    "I couldn't process your confirmation right now. "
+                    "Your request is still waiting. Please try again.",
+                    "confirm",
+                )
+
+            if negative and status == "UPDATED":
+                clear_pending_action_id(session_id)
+                return build_result(
+                    "Your request has been cancelled.",
+                    "cancelled",
+                )
+
+            if affirmative and status == "EXECUTED":
+                clear_pending_action_id(session_id)
+                executed = result.get("result") or {}
+
+                # Without a saved record, the tool's result shows what was executed.
+                if not action_type and executed.get("ticket"):
+                    action_type = "repair"
+                elif not action_type and "amount_pkr" in executed:
+                    action_type = "refund"
+
+                if action_type == "refund":
+                    claim_type = (executed.get("refund") or {}).get("claim_type")
+                    source = CLAIM_SOURCES.get(claim_type, "")
+
+                    if executed.get("manager_approval_required"):
+                        return build_result(
+                            f"Your refund request for PKR {executed['amount_pkr']:,} "
+                            f"needs manager approval and is now waiting. {source} "
+                            "[refund_policy.md]",
+                            "refund_needs_approval",
+                        )
+
+                    return build_result(
+                        f"Your refund of PKR {executed['amount_pkr']:,} has been "
+                        f"submitted. {REFUND_TIME} {source}",
+                        "refund",
+                    )
+
+                if action_type == "repair":
+                    ticket = executed.get("ticket") or {}
+                    return build_result(
+                        f"Your repair ticket {ticket.get('ticket_id', '')} is open.",
+                        "repair_ticket",
+                    )
+
+                return build_result(
+                    "Your request was executed, but its action type could not be identified.",
+                    "not_known",
+                )
+
+            if status in {"EXECUTION_REJECTED", "UNIT_ALREADY_CLAIMED"}:
+                clear_pending_action_id(session_id)
+
+                execution_result = result.get("result") or {}
+
+                message = (
+                    result.get("message")
+                    or execution_result.get("message")
+                    or execution_result.get("reason")
+                    or execution_result.get("answer")
+                    or "Your request could not be completed. Please contact support."
+                )
+
+                return build_result(message, "not_known")
+
+            if status == "EXECUTION_ERROR":
+                clear_pending_action_id(session_id)
+                return build_result(
+                    "Your request could not be completed because of a "
+                    "temporary error. Please submit it again later.",
+                    "not_known",
+                )
+
+            if status == "EXECUTION_REQUIRES_REVIEW":
+                clear_pending_action_id(session_id)
+                return build_result(
+                    "Your request needs a support team review. Please contact our support team.",
+                    "escalate",
+                )
 
             return build_result(
-                details.get("reason")
-                or confirmation_result.get("message")
-                or "I couldn't complete your request. Please contact support."
+                "I couldn't verify your request status. Please contact our support team.",
+                "not_known",
             )
 
-        return build_result(
-            "Your request is awaiting confirmation. Please reply yes to proceed or no to decline.",
-            "confirm",
+        logger.info(
+            "Pending action preserved | Action: %s | Message treated as a new query",
+            pending_action_id,
         )
 
-    # STEP 3: Understand the message with the model. It only reads.
+    # STEP 5A: Refund timeline question
+    if re.search(
+        r"\b("
+        r"how long|how many days|when will|when can i expect|"
+        r"how soon|refund time|refund timeline|"
+        r"kitne din|kab tak|kitna waqt"
+        r")\b",
+        query,
+        re.IGNORECASE,
+    ) and re.search(r"\b(refund|money back|paisa wapas)\b", query, re.IGNORECASE):
+        return build_result(REFUND_TIME, "refund_policy")
+
+    # STEP 6: Understand the message
     try:
         understanding = understand_message(
             query,
@@ -737,9 +1007,11 @@ def answer_question(
         )
     except Exception:
         logger.exception("Could not understand the message")
-        return build_result("I can't help right now. Please try again in a moment.", "not_known")
+        return build_result(
+            "I can't help right now. Please try again in a moment.",
+            "not_known",
+        )
 
-    # A photo is always part of a claim about the customer's own item.
     intent = "claim" if photo_result else understanding["intent"]
     requested_order_id = understanding.get("order_id") or order_id
 
@@ -750,13 +1022,16 @@ def answer_question(
         understanding.get("claim_type"),
     )
 
+    # STEP 7: Claim handling
     if intent == "claim":
         if not customer_id:
-            return build_result("Please log in to your customer account first.", "clarify")
+            return build_result(
+                "Please log in to your customer account first.",
+                "clarify",
+            )
 
         claim = dict((session or {}).get("claim") or {})
 
-        # A different order starts a new claim.
         if requested_order_id and claim.get("order_id") not in (
             None,
             requested_order_id,
@@ -770,16 +1045,22 @@ def answer_question(
         if requested_order_id:
             claim["order_id"] = requested_order_id
 
-        # Kept with the claim, in case we still need the order ID.
         if photo_result:
             claim["photo"] = {
                 "product": photo_result.report.product,
                 "clear": not photo_result.needs_clarification,
             }
 
-        return handle_claim(claim, customer_id, access_token, session_id)
+        result = handle_claim(
+            claim,
+            customer_id,
+            access_token,
+            session_id,
+        )
+        result = in_customer_language(result, query)
+        return note_other_orders(result, query, claim.get("order_id"))
 
-    # STEP 6: Handle requests to list customer orders.
+    # STEP 8: List orders
     if intent == "list_orders":
         if not customer_id:
             return build_result("I couldn't identify your customer account. Please log in again.")
@@ -790,7 +1071,7 @@ def answer_question(
             return build_result("I couldn't find any orders linked to your account.")
 
         order_summaries = [
-            (f"Order ID: {order.get('order_id')} | Status: {order.get('status', 'Unknown')}")
+            f"Order ID: {order.get('order_id')} | Status: {order.get('status', 'Unknown')}"
             for order in orders
         ]
 
@@ -803,7 +1084,90 @@ def answer_question(
 
         return build_result(answer)
 
-    # STEP 7: Handle individual order status requests.
+    # STEP 9: Refund status
+    if intent == "refund_status":
+        if not customer_id:
+            return build_result(
+                "Please log in to your customer account first.",
+                "clarify",
+            )
+
+        if not requested_order_id:
+            return build_result(
+                "Please provide the order ID so I can check your refund.",
+                "clarify",
+            )
+
+        order = get_order(
+            order_id=requested_order_id,
+            customer_id=customer_id,
+        )
+
+        if order is None:
+            return build_result(
+                "I couldn't find that order in your account. "
+                "Please check the order ID and try again.",
+                "refuse",
+            )
+
+        refunds = get_refunds_for_order(requested_order_id)
+
+        if not refunds:
+            return build_result(
+                f"I couldn't find a refund request for order {requested_order_id}. "
+                "Please contact our support team if you believe one was submitted.",
+                "refund_status",
+            )
+
+        status_messages = []
+
+        for refund in refunds:
+            amount = refund.get("amount_pkr", 0)
+            refund_status = refund.get("status")
+
+            if refund_status == "paid":
+                message = (
+                    f"PKR {amount:,} has been paid. "
+                    "Refunds take 5 to 7 business days to appear in your account. "
+                    "[refund_policy.md]"
+                )
+
+            elif refund_status == "processing":
+                message = f"PKR {amount:,} is being processed."
+            elif refund_status == "pending_approval":
+                message = f"PKR {amount:,} is awaiting manager approval."
+            else:
+                message = (
+                    f"PKR {amount:,} has status '{refund_status}'. "
+                    "Our support team can provide more details."
+                )
+
+            status_messages.append(message)
+
+        return build_result(
+            f"Refund status for order {requested_order_id}: " + " ".join(status_messages),
+            "refund_status",
+        )
+
+    # STEP 10: Individual order status
+    # Check warranty for a specific order.
+    if intent == "warranty":
+        if not customer_id:
+            return build_result(
+                "Please log in to your customer account first.",
+                "clarify",
+            )
+
+        if not requested_order_id:
+            return build_result(
+                "Please provide your order ID so I can check its warranty.",
+                "clarify",
+            )
+
+        return check_order_warranty(
+            requested_order_id,
+            customer_id,
+        )
     if intent == "order_status":
         if not customer_id:
             return build_result("I couldn't identify your customer account. Please log in again.")
@@ -835,7 +1199,7 @@ def answer_question(
 
         return build_result(format_order(order))
 
-    # STEP 8: Policy and general questions continue through RAG.
+    # STEP 11: Policy and general questions -> RAG
     retrieved = search_chunks(
         understanding["english_query"],
         top_k=top_k,
@@ -850,11 +1214,22 @@ def answer_question(
             supporting_results=retrieved,
             citations=citations,
         )
-    except LLMUnavailableError:
-        return build_result("I can't help right now. Please try again in a moment.", "not_known")
 
-    # STEP 9: Validate answer citations.
-    verified = validate_answer_citations(answer, citations)
+        # One retry: the model sometimes drops the citation, often in Roman Urdu.
+        if "NO_ANSWER" not in answer and not validate_answer_citations(answer, citations):
+            answer = generate_answer(
+                query=f"{query}\n(Include the exact source citation in square brackets.)",
+                supporting_results=retrieved,
+                citations=citations,
+            )
+    except LLMUnavailableError:
+        return build_result(
+            "I can't help right now. Please try again in a moment.",
+            "not_known",
+        )
+
+    # STEP 12: Validate citations
+    verified = "NO_ANSWER" not in answer and validate_answer_citations(answer, citations)
 
     if verified:
         used_citations = {
@@ -867,18 +1242,15 @@ def answer_question(
             if f"[{result['source']} — {result['heading']}]" in used_citations
         ]
 
-        if any(r["source"].startswith("archive_") for r in supporting):
-            answer = f"This is from the archived 2024 policy, which no longer applies. {answer}"
+        if any(result["source"].startswith("archive_") for result in supporting):
+            answer = "This is from the archived 2024 policy, which no longer applies. " + answer
 
     else:
-        logger.warning(
-            "Answer failed citation check: %r",
-            answer,
-        )
-
+        logger.warning("Answer failed citation check: %r", answer)
         answer = FALLBACK_ANSWER
         supporting = []
 
+    # STEP 13: Log and return
     elapsed = time.perf_counter() - start
 
     logger.info(

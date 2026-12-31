@@ -12,7 +12,19 @@ logger = get_logger("rag.answer_generation")
 SAFETY_TERMS = re.compile(r"smok|spark|burn|shock", re.IGNORECASE)
 
 
-compose_agent = Agent(name="Compose", instructions=ANSWER_GENERATION_SYSTEM_PROMPT)
+CITATION_RULE = """
+
+Citation rule, in every language including Roman Urdu:
+- End your answer with the citation of the evidence you used.
+- Copy it character for character from available_citations, including the square brackets.
+- Never translate, shorten or invent a citation.
+- An answer without a citation is rejected.
+"""
+
+compose_agent = Agent(
+    name="Compose",
+    instructions=ANSWER_GENERATION_SYSTEM_PROMPT + CITATION_RULE,
+)
 
 
 def generate_answer(
